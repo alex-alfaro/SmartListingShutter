@@ -1,5 +1,9 @@
 """Listing review rules for the shared workstation."""
 
+from dataclasses import dataclass, replace
+
+from PIL import Image
+
 CATEGORIES = (
     "top", "t-shirt", "bodysuit", "sweater/sweatshirt", "trousers/leggings",
     "shorts", "dress", "skirt", "outerwear", "other",
@@ -11,3 +15,30 @@ def validate_review(category: str, colors: list[str]) -> None:
         raise ValueError("Choose a category from the shop taxonomy.")
     if len(colors) > 2:
         raise ValueError("Choose up to two colors.")
+
+@dataclass(frozen=True)
+class Review:
+    image: Image.Image
+    original_category: str
+    original_colors: tuple[str, ...]
+    category: str
+    colors: tuple[str, ...]
+
+
+def snap(frame, predict):
+    if frame.width * frame.height > 4_000_000:
+        raise ValueError("Use an image of at most 4 megapixels.")
+    frozen = frame.convert("RGB")
+    result = predict(frozen)
+    mask = result.mask
+    if mask.mode != "L" or mask.size != frozen.size or mask.getextrema() != (0, 255):
+        raise ValueError("The mask is unusable. Retry with the sample.")
+    cutout = frozen.convert("RGBA")
+    cutout.putalpha(mask)
+    validate_review(result.category, list(result.colors))
+    return Review(cutout, result.category, result.colors, result.category, result.colors)
+
+
+def edit(review, category, colors):
+    validate_review(category, colors)
+    return replace(review, category=category, colors=tuple(colors))

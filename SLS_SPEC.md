@@ -132,6 +132,8 @@ Represent later views as image roles (for example `front`, `back`, `label`) rath
 
 Implement in small, reviewable steps:
 
+For the first runnable application (A4-5), use a synthetic T-shirt still with deterministic fake inference. Explicit Snap opens an in-memory review; edits reuse its cutout, Retry processes the selected still again, and Discard clears it. Unsupported uploads must offer recovery through the sample. Durable confirmation follows in A4-7.
+
 1. **Small vertical slice:** Establish the minimal app, workflow, storage, and tests. Use an uploaded still or test fixture with a fake segmentation/classification result. Review/edit, confirm, and persist a transparent cutout plus metadata.
 2. **Camera and Snap:** Add Gradio camera preview and explicit Snap action. Confirm that the snapped frame and mask stay aligned; test camera behavior in the target browser/device.
 3. **Segmentation and cutout:** Integrate one segmentation implementation, render the live mask overlay, produce a quality-checked transparent cutout, and evaluate edge quality on representative garments/backgrounds.
