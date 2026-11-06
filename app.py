@@ -14,6 +14,7 @@ import gradio as gr
 from inference import predict, sample
 from workflow import CATEGORIES, confirm, edit, snap
 from storage import ListingStorage
+from camera import camera_preview
 
 
 def create_app(storage=None):
@@ -22,6 +23,7 @@ def create_app(storage=None):
         pending = gr.State(None)
         session = gr.State(None)
         gr.Markdown("# SmartListingShutter\nSimulated inference recognizes the sample T-shirt only.")
+        camera_preview()
         with gr.Row():
             source = gr.Image(value=sample()[0], type="pil", format="png",
                               sources=["upload"], label="Source still")

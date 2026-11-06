@@ -21,6 +21,14 @@ class ConfirmationUITests(unittest.TestCase):
                  patch("gradio.utils.safe_get_stop_event", side_effect=asyncio.Event):
                 app = create_app(storage)
             try:
+                # Preview is browser-only and cannot create a pending review or save.
+                camera = next(block for block in app.blocks.values()
+                              if getattr(block, "js_on_load", None)
+                              and "getUserMedia" in block.js_on_load)
+                for dependency in app.config["dependencies"]:
+                    self.assertNotIn(camera._id, dependency["inputs"])
+                    self.assertFalse(any(target[0] == camera._id
+                                         for target in dependency["targets"]))
                 callback = next(f.fn for f in app.fns.values() if f.name == "confirm_review")
                 initialize = next(f.fn for f in app.fns.values() if f.name == "open_session")
                 with patch.dict(os.environ, {"SLS_SESSION_ID": ""}):

@@ -19,6 +19,37 @@ The first workflow issue is [A4-5](https://linear.app/a4-projects/issue/A4-5/rev
 
 Open the local URL printed by Gradio. Click Snap, change the category and colors, then Confirm, Retry or Discard. Confirm saves the edited metadata and transparent PNG and adds it to the current session's gallery. Retry and Discard do not save. Unsupported uploads can be recovered with Load sample. The source still can be downloaded from the image toolbar for testing the matching upload.
 
+## Camera preview (A4-8)
+
+The pilot browser is **Vivaldi** on Windows 11 with a Logitech C920e. Open the app
+at its printed localhost URL, click **Start camera**, and allow camera access.
+Choose the C920e in the browser camera settings if another camera is selected.
+The active status shows the selected device. **Stop camera** releases the camera
+and clears the preview; closing the page also releases it. Audio is never requested.
+If access is denied, allow Camera in Vivaldi's site settings and check Windows
+camera privacy settings, then click Start camera again (reload if required).
+If the camera is busy, close other camera apps and retry.
+
+This increment is preview only: no camera frames are uploaded, recorded, or passed
+to inference or storage. Segmentation is explicitly unavailable. The existing
+Snap button processes the **source still** below the camera, not the camera feed.
+Exact camera Snap is tracked in A4-9.
+
+Run camera lifecycle tests with Node.js 18 or newer: `node --test tests/test_camera.cjs`.
+For the physical pilot check in Vivaldi:
+
+1. Deny camera permission; verify the recovery message and absence of a preview.
+2. Allow permission and retry; verify a moving C920e preview and active indication.
+3. Present a garment without clicking Snap. Verify no review opens and no listing
+   or image is added under the data directory.
+4. Stop; verify the video clears, the camera indicator turns off (when no other
+   app uses it), and another camera app can acquire the C920e. Restart the preview.
+5. Unplug the camera and verify recovery guidance. Reconnect and retry. Close the
+   tab while active and verify camera release.
+
+Automated tests use simulated media tracks; the physical Vivaldi/C920e checklist
+must be run on the pilot workstation before pilot acceptance.
+
 Confirmed listings are stored in `data/listings.sqlite3` and `data/images/`. Set `SLS_DATA_DIR` to change this location. Back up the entire directory together while the app is stopped. Only processed cutouts are persisted.
 
 Each browser session receives a new session identifier, displayed above its saved items. To reopen a session after an app restart, set its displayed identifier before launching:

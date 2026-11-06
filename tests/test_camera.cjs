@@ -1,0 +1,75 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const code = fs.readFileSync(require('node:path').join(__dirname, '../camera.js'), 'utf8');
+
+function setup(getUserMedia, play = async () => {}) {
+    const control = () => ({disabled: false, listeners: {}, addEventListener(n, f) {this.listeners[n] = f;}});
+    const start = control(), stop = control(), status = {}, video = {play};
+    const elements = {'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
+    const element = {isConnected: true, querySelector: s => elements[s]};
+    const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
+    let removal;
+    vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia}},
+        document: {documentElement: {}}, MutationObserver: class {
+            constructor(fn) {removal = fn;} observe() {} disconnect() {}
+        }});
+    return {start, stop, status, video, element, window, remove: () => removal()};
+}
+function camera() {
+    const track = {label: 'Logitech C920e', stops: 0, stop() {this.stops++;},
+        addEventListener(n, f) {this[n] = f;}};
+    return {track, getTracks: () => [track], getVideoTracks: () => [track]};
+}
+test('preview starts without audio, repeated Start is ignored, Stop releases and restart works', async () => {
+    const media = camera(); let calls = 0;
+    const ui = setup(async constraints => {
+        assert.equal(constraints.audio, false); assert.equal(constraints.video, true);
+        calls++; return media;
+    });
+    await ui.start.listeners.click();
+    assert.match(ui.status.textContent, /Camera active.*C920e/);
+    assert.equal(ui.video.srcObject, media);
+    await ui.start.listeners.click(); assert.equal(calls, 1);
+    ui.stop.listeners.click();
+    assert.equal(media.track.stops, 1); assert.equal(ui.video.srcObject, null);
+    assert.equal(ui.start.disabled, false);
+    await ui.start.listeners.click(); assert.equal(calls, 2);
+});
+test('permission denial is actionable and can recover', async () => {
+    let denied = true;
+    const ui = setup(async () => {if (denied) throw {name: 'NotAllowedError'}; return camera();});
+    await ui.start.listeners.click();
+    assert.match(ui.status.textContent, /permission denied.*Vivaldi/);
+    assert.equal(ui.start.disabled, false);
+    denied = false; await ui.start.listeners.click();
+    assert.match(ui.status.textContent, /Camera active/);
+});
+test('Stop invalidates late permission grants without interrupting a newer stream', async () => {
+    let resolve; const old = camera(), current = camera(); let calls = 0;
+    const ui = setup(() => ++calls === 1 ? new Promise(r => resolve = r) : Promise.resolve(current));
+    const pending = ui.start.listeners.click(); ui.stop.listeners.click();
+    await ui.start.listeners.click(); resolve(old); await pending;
+    assert.equal(old.track.stops, 1); assert.equal(current.track.stops, 0);
+    assert.equal(ui.video.srcObject, current);
+});
+test('device loss, navigation, component removal, and playback failure release camera', async () => {
+    for (const event of ['ended', 'pagehide', 'remove', 'playback']) {
+        const media = camera();
+        const ui = setup(async () => media, async () => {if (event === 'playback') throw Error();});
+        await ui.start.listeners.click();
+        if (event === 'ended') media.track.ended();
+        if (event === 'pagehide') ui.window.listeners.pagehide();
+        if (event === 'remove') {ui.element.isConnected = false; ui.remove();}
+        assert.equal(media.track.stops, 1); assert.equal(ui.video.srcObject, null);
+    }
+});
+test('unavailable camera API, missing device, and busy camera allow retry', async () => {
+    for (const name of ['NotFoundError', 'NotReadableError', null]) {
+        const ui = setup(name ? async () => {throw {name};} : undefined);
+        await ui.start.listeners.click();
+        assert.match(ui.status.textContent, /Start camera/);
+        assert.equal(ui.start.disabled, false);
+    }
+});

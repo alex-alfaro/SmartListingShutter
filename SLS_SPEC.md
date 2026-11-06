@@ -152,7 +152,7 @@ For each step, agents should read this spec and relevant existing code first, ma
 
 ### Open decisions
 
-- Which browser and garment presentation setup will the worker use?
+- Pilot browser: Vivaldi (selected for A4-8). Garment presentation setup remains open.
 - What tested image cap, preview age, Snap-to-review latency, and worker-rated quality thresholds are acceptable on the workstation?
 - Which local segmentation and classification implementation meets those targets and the shop’s usage terms? Run the workstation benchmark alongside the fixture-based slice and record the approved selection here before integration.
 - What export format or shop integration is needed after the MVP?
