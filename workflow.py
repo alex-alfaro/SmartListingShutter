@@ -1,6 +1,7 @@
 """Listing review rules for the shared workstation."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from uuid import uuid4
 
 from PIL import Image
 
@@ -23,6 +24,7 @@ class Review:
     original_colors: tuple[str, ...]
     category: str
     colors: tuple[str, ...]
+    id: str = field(default_factory=lambda: str(uuid4()))
 
 
 def snap(frame, predict):
@@ -42,3 +44,10 @@ def snap(frame, predict):
 def edit(review, category, colors):
     validate_review(category, colors)
     return replace(review, category=category, colors=tuple(colors))
+
+
+def confirm(review, session_id, storage):
+    if review is None:
+        raise ValueError("Click Snap first.")
+    validate_review(review.category, list(review.colors))
+    return storage.save(review, session_id)
