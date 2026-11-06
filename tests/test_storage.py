@@ -1,0 +1,86 @@
+import concurrent.futures
+from contextlib import closing
+from dataclasses import replace
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from inference import predict, sample
+from storage import ListingStorage
+from workflow import confirm, edit, snap
+
+
+class StorageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.storage = ListingStorage(self.temp.name)
+        self.review = snap(sample()[0], predict)
+
+    def test_confirmation_survives_restart_and_filters_sessions(self):
+        edited = edit(self.review, "top", ["red"])
+        identifier = confirm(edited, "first", self.storage)
+        confirm(snap(sample()[0], predict), "second", self.storage)
+        restarted = ListingStorage(self.temp.name)
+        rows = restarted.list_session("first")
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual((row["id"], row["category"], row["colors"]), (identifier, "top", ["red"]))
+        self.assertEqual(row["suggestions"], {"category": "t-shirt", "colors": ["blue", "white"]})
+        self.assertEqual(row["status"], "confirmed")
+        with Image.open(row["front_image_path"]) as image:
+            self.assertEqual(image.mode, "RGBA")
+            self.assertEqual(image.tobytes(), self.review.image.tobytes())
+        self.assertEqual(restarted.list_session("missing"), [])
+
+    def test_concurrent_confirmation_is_idempotent(self):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            ids = list(pool.map(lambda _: confirm(self.review, "session", self.storage), range(8)))
+        self.assertEqual(set(ids), {self.review.id})
+        self.assertEqual(len(self.storage.list_session("session")), 1)
+        self.assertEqual(len(list(self.storage.images.glob("*.png"))), 1)
+        with self.assertRaises(ValueError):
+            confirm(self.review, "another", self.storage)
+
+    def test_database_failure_cleans_image_and_allows_retry(self):
+        with closing(sqlite3.connect(self.storage.database)) as db, db:
+            db.execute("CREATE TRIGGER fail BEFORE INSERT ON listings BEGIN SELECT RAISE(FAIL, 'test failure'); END")
+        with self.assertRaises(sqlite3.DatabaseError):
+            confirm(self.review, "session", self.storage)
+        self.assertEqual(self.storage.list_session("session"), [])
+        self.assertEqual(list(self.storage.images.iterdir()), [])
+        with closing(sqlite3.connect(self.storage.database)) as db, db:
+            db.execute("DROP TRIGGER fail")
+        confirm(self.review, "session", self.storage)
+
+    def test_recovery_removes_interrupted_uncommitted_image(self):
+        confirm(self.review, "session", self.storage)
+        orphan = self.storage.images / "interrupted.png"
+        orphan.write_bytes(b"partial PNG")
+        restarted = ListingStorage(self.temp.name)
+        self.assertFalse(orphan.exists())
+        self.assertTrue(Path(restarted.list_session("session")[0]["front_image_path"]).exists())
+
+    def test_image_write_failure_cleans_partial_file(self):
+        def fail(output, **kwargs):
+            output.write(b"partial")
+            raise OSError("disk full")
+
+        with patch.object(self.review.image, "save", side_effect=fail):
+            with self.assertRaises(OSError):
+                confirm(self.review, "session", self.storage)
+        self.assertEqual(list(self.storage.images.iterdir()), [])
+        self.assertEqual(self.storage.list_session("session"), [])
+
+    def test_invalid_confirmation_writes_nothing(self):
+        for review, session in [(None, "s"), (replace(self.review, category="unknown"), "s"),
+                                (replace(self.review, colors=("a", "b", "c")), "s"),
+                                (replace(self.review, image=self.review.image.convert("RGB")), "s"),
+                                (self.review, "")]:
+            with self.assertRaises(ValueError):
+                confirm(review, session, self.storage)
+        self.assertEqual(list(self.storage.images.iterdir()), [])
