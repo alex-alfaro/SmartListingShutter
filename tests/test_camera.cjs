@@ -34,7 +34,8 @@ function camera() {
 test('preview starts without audio, repeated Start is ignored, Stop releases and restart works', async () => {
     const media = camera(); let calls = 0;
     const ui = setup(async constraints => {
-        assert.equal(constraints.audio, false); assert.equal(constraints.video, true);
+        assert.equal(constraints.audio, false); assert.equal(constraints.video.width.ideal, 2560);
+        assert.equal(constraints.video.height.ideal, 1440);
         calls++; return media;
     });
     await ui.start.listeners.click();
@@ -102,7 +103,7 @@ test('selecting a second camera releases the first and requests the chosen devic
     const first = camera(), second = camera();
     first.track.getSettings = () => ({deviceId: 'front'});
     second.track.getSettings = () => ({deviceId: 'detail'});
-    const ui = setup(async ({video}) => video === true ? first :
+    const ui = setup(async ({video}) => !video.deviceId ? first :
         (assert.equal(video.deviceId.exact, 'detail'), second), undefined,
         async () => ['front', 'detail'].map(deviceId => ({deviceId, kind: 'videoinput'})));
     await ui.start.listeners.click();

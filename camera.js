@@ -91,7 +91,14 @@ async function startCamera() {
             return;
         }
         const choice = select.value;
-        const acquired = await navigator.mediaDevices.getUserMedia({video: choice ? {deviceId: {exact: choice}} : true, audio: false});
+        // Prefer the largest landscape mode in the pilot's four-megapixel budget.
+        const constraints = {
+            width: {ideal: 2560, max: 2560},
+            height: {ideal: 1440, max: 1440},
+            resizeMode: {ideal: 'none'},
+        };
+        if (choice) constraints.deviceId = {exact: choice};
+        const acquired = await navigator.mediaDevices.getUserMedia({video: constraints, audio: false});
         if (disposed || request !== generation) {
             acquired.getTracks().forEach(track => track.stop());
             return;
