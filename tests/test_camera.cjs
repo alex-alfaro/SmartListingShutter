@@ -4,16 +4,19 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const code = fs.readFileSync(require('node:path').join(__dirname, '../camera.js'), 'utf8');
 
-function setup(getUserMedia, play = async () => {}) {
+function setup(getUserMedia, play = async () => {}, enumerateDevices) {
     const control = () => ({disabled: false, listeners: {}, addEventListener(n, f) {this.listeners[n] = f;}});
     const start = control(), stop = control(), status = {}, video = {play};
     const snap = control();
     const info = control(), name = control(), specs = {};
-    const elements = {'[data-camera-info]': info, '[data-camera-name]': name, '[data-camera-specs]': specs, '[data-snap]': snap, 'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
+    const select = {...control(), replaceChildren(...options) {this.options = options;}};
+    const picker = {};
+    const elements = {'[data-camera-picker]': picker, '[data-camera-select]': select, '[data-camera-info]': info, '[data-camera-name]': name, '[data-camera-specs]': specs, '[data-snap]': snap, 'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
     const element = {isConnected: true, querySelector: s => elements[s]};
     const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
     let removal;
-    vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia}},
+    vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia, enumerateDevices}},
+        Option: class {constructor(label, value) {this.label = label; this.value = value;}},
         refresh: () => {snap.disabled = false;}, recordShot: frame => {status.frame = frame;},
         document: {documentElement: {}, createElement: () => {
             let pixel;
@@ -21,7 +24,7 @@ function setup(getUserMedia, play = async () => {}) {
         }}, MutationObserver: class {
             constructor(fn) {removal = fn;} observe() {} disconnect() {}
         }});
-    return {info, name, specs, snap, start, stop, status, video, element, window, remove: () => removal()};
+    return {select, picker, info, name, specs, snap, start, stop, status, video, element, window, remove: () => removal()};
 }
 function camera() {
     const track = {label: 'Logitech C920e', stops: 0, stop() {this.stops++;},
@@ -93,4 +96,20 @@ test('Snap freezes the displayed frame before the garment moves', async () => {
     ui.snap.listeners.click();
     ui.video.pixel = 'right';
     assert.equal(ui.status.frame, 'left');
+});
+
+test('selecting a second camera releases the first and requests the chosen device', async () => {
+    const first = camera(), second = camera();
+    first.track.getSettings = () => ({deviceId: 'front'});
+    second.track.getSettings = () => ({deviceId: 'detail'});
+    const ui = setup(async ({video}) => video === true ? first :
+        (assert.equal(video.deviceId.exact, 'detail'), second), undefined,
+        async () => ['front', 'detail'].map(deviceId => ({deviceId, kind: 'videoinput'})));
+    await ui.start.listeners.click();
+    assert.equal(ui.picker.hidden, false);
+    assert.equal(ui.select.value, 'front');
+    ui.select.value = 'detail';
+    await ui.select.listeners.change();
+    assert.equal(first.track.stops, 1);
+    assert.equal(ui.video.srcObject, second);
 });
