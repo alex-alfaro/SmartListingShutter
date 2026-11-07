@@ -17,7 +17,7 @@ py -3.12 -m venv .venv
 
 ## Capture an item
 
-Open the printed localhost URL in Vivaldi and allow camera access. The studio requests video on load and assigns a number before the first shot. Select the Logitech C920e in the browser camera settings if needed. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
+Open the printed localhost URL in Vivaldi and allow camera access. The studio requests video on load and assigns a number before the first shot. Hover or focus the camera name pill to inspect its current settings and browser-reported capabilities. Select the Logitech C920e in the browser camera settings if needed. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
 
 1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
 2. Capture the back and label. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.

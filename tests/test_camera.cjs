@@ -8,7 +8,8 @@ function setup(getUserMedia, play = async () => {}) {
     const control = () => ({disabled: false, listeners: {}, addEventListener(n, f) {this.listeners[n] = f;}});
     const start = control(), stop = control(), status = {}, video = {play};
     const snap = control();
-    const elements = {'[data-snap]': snap, 'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
+    const info = control(), name = control(), specs = {};
+    const elements = {'[data-camera-info]': info, '[data-camera-name]': name, '[data-camera-specs]': specs, '[data-snap]': snap, 'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
     const element = {isConnected: true, querySelector: s => elements[s]};
     const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
     let removal;
@@ -20,7 +21,7 @@ function setup(getUserMedia, play = async () => {}) {
         }}, MutationObserver: class {
             constructor(fn) {removal = fn;} observe() {} disconnect() {}
         }});
-    return {snap, start, stop, status, video, element, window, remove: () => removal()};
+    return {info, name, specs, snap, start, stop, status, video, element, window, remove: () => removal()};
 }
 function camera() {
     const track = {label: 'Logitech C920e', stops: 0, stop() {this.stops++;},
@@ -34,10 +35,16 @@ test('preview starts without audio, repeated Start is ignored, Stop releases and
         calls++; return media;
     });
     await ui.start.listeners.click();
-    assert.match(ui.status.textContent, /Camera active.*C920e/);
+    assert.equal(ui.name.textContent, "Logitech C920e");
+    media.track.getSettings = () => ({width: 1280});
+    media.track.getCapabilities = () => ({frameRate: {max: 60}});
+    ui.info.listeners.mouseenter();
+    assert.match(ui.specs.textContent, /width: 1280/);
+    assert.match(ui.specs.textContent, /frame rate: .*60/);
     assert.equal(ui.video.srcObject, media);
     await ui.start.listeners.click(); assert.equal(calls, 1);
     ui.stop.listeners.click();
+    assert.equal(ui.info.hidden, true);
     assert.equal(media.track.stops, 1); assert.equal(ui.video.srcObject, null);
     assert.equal(ui.start.disabled, false);
     await ui.start.listeners.click(); assert.equal(calls, 2);

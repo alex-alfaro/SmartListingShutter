@@ -16,6 +16,28 @@ snap.addEventListener('click', () => {
     recordShot(canvas.toDataURL('image/png'));
 });
 let stream = null;
+const info = element.querySelector('[data-camera-info]');
+const cameraName = element.querySelector('[data-camera-name]');
+const specs = element.querySelector('[data-camera-specs]');
+function updateSpecs() {
+    const track = stream?.getVideoTracks()[0];
+    if (!track) return;
+    const sections = [];
+    for (const [heading, method] of [['Current settings', 'getSettings'], ['Capabilities', 'getCapabilities']]) {
+        try {
+            const rows = Object.entries(track[method]?.() || {}).map(([key, value]) => {
+                const label = key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+                return label + ': ' + (typeof value === 'object' ? JSON.stringify(value) : value);
+            });
+            if (rows.length) sections.push([heading, ...rows].join('\n'));
+        } catch {
+            // Some browsers restrict camera capability queries.
+        }
+    }
+    specs.textContent = sections.join('\n\n') || 'No camera specifications reported by this browser.';
+}
+info.addEventListener('mouseenter', updateSpecs);
+cameraName.addEventListener('focus', updateSpecs);
 let generation = 0;
 let disposed = false;
 
@@ -23,6 +45,8 @@ function release(message = 'Camera off.') {
     generation += 1;
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
+    info.hidden = true;
+    specs.textContent = "";
     video.srcObject = null;
     start.disabled = disposed;
     stop.disabled = true;
@@ -58,7 +82,10 @@ start.addEventListener('click', async () => {
         if (request === generation) {
             refresh();
             const name = acquired.getVideoTracks()[0]?.label || 'Selected camera';
-            status.textContent = `Camera active — ${name}. Ready to snap.`;
+            cameraName.textContent = name;
+            info.hidden = false;
+            updateSpecs();
+            status.textContent = "Camera active. Ready to snap.";
         }
     } catch (error) {
         if (request !== generation) return;
