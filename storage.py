@@ -12,7 +12,9 @@ from workflow import POSITIONS, validate_review
 
 
 class ListingStorage:
-    def __init__(self, root="data"):
+    def __init__(self, root=None):
+        if root is None:
+            root = os.environ.get("SLS_DATA_DIR") or Path(__file__).resolve().parent / "data"
         self.root = Path(root).resolve()
         self.images = self.root / "images"
         self.images.mkdir(parents=True, exist_ok=True)

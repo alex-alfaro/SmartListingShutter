@@ -26,6 +26,6 @@ Open the printed localhost URL in Vivaldi and allow camera access. The studio re
 
 Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
 
-Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
+Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
 Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.

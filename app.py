@@ -13,7 +13,7 @@ from workflow import POSITIONS
 
 
 def create_app(storage=None):
-    storage = storage or ListingStorage(os.getenv("SLS_DATA_DIR", "data"))
+    storage = storage or ListingStorage()
 
     def open_item(data):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
@@ -39,5 +39,5 @@ def create_app(storage=None):
 
 
 if __name__ == "__main__":
-    storage = ListingStorage(os.getenv("SLS_DATA_DIR", "data"))
+    storage = ListingStorage()
     create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images)])
