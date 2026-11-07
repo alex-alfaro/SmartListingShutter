@@ -17,9 +17,9 @@ py -3.12 -m venv .venv
 
 The first workflow issue is [A4-5](https://linear.app/a4-projects/issue/A4-5/review-an-uploaded-garment-using-fake-inference). Keep local listing data under the ignored `data/` directory and use synthetic fixtures for automated tests.
 
-Open the local URL printed by Gradio. Click Snap, change the category and colors, then Confirm, Retry or Discard. Confirm saves the edited metadata and transparent PNG and adds it to the current session's gallery. Retry and Discard do not save. Unsupported uploads can be recovered with Load sample. The source still can be downloaded from the image toolbar for testing the matching upload.
+Open the local URL printed by Gradio. Click Snap still, change the category and colors, then Confirm, Retry or Discard. Confirm saves the edited metadata and transparent PNG and adds it to the current session's gallery. Retry and Discard do not save. Unsupported uploads can be recovered with Load sample. The source still can be downloaded from the image toolbar for testing the matching upload.
 
-## Camera preview (A4-8)
+## Camera preview and Snap
 
 The pilot browser is **Vivaldi** on Windows 11 with a Logitech C920e. Open the app
 at its printed localhost URL, click **Start camera**, and allow camera access.
@@ -30,10 +30,12 @@ If access is denied, allow Camera in Vivaldi's site settings and check Windows
 camera privacy settings, then click Start camera again (reload if required).
 If the camera is busy, close other camera apps and retry.
 
-This increment is preview only: no camera frames are uploaded, recorded, or passed
-to inference or storage. Segmentation is explicitly unavailable. The existing
-Snap button processes the **source still** below the camera, not the camera feed.
-Exact camera Snap is tracked in A4-9.
+Present one garment and click **Snap camera**. Only the frozen frame goes to
+inference. Each accepted Snap starts a new item. Retry processes the same
+pixels. Discard releases them and lets you snap again. The prototype uses
+the first detection and blocks Confirm when segmentation fails. The demo
+backend recognizes only the exact sample PNG. Use **Snap still** with the
+sample to exercise a successful review until the camera backend lands in A4-11.
 
 Run camera lifecycle tests with Node.js 18 or newer: `node --test tests/test_camera.cjs`.
 For the physical pilot check in Vivaldi:

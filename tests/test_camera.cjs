@@ -7,15 +7,20 @@ const code = fs.readFileSync(require('node:path').join(__dirname, '../camera.js'
 function setup(getUserMedia, play = async () => {}) {
     const control = () => ({disabled: false, listeners: {}, addEventListener(n, f) {this.listeners[n] = f;}});
     const start = control(), stop = control(), status = {}, video = {play};
-    const elements = {'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
+    const snap = control();
+    const elements = {'[data-snap]': snap, 'video': video, '[role="status"]': status, '[data-start]': start, '[data-stop]': stop};
     const element = {isConnected: true, querySelector: s => elements[s]};
     const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
     let removal;
     vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia}},
-        document: {documentElement: {}}, MutationObserver: class {
+        trigger: (name, data) => {status.frame = data.frame;},
+        document: {documentElement: {}, createElement: () => {
+            let pixel;
+            return {getContext: () => ({drawImage: v => {pixel = v.pixel;}}), toDataURL: () => pixel};
+        }}, MutationObserver: class {
             constructor(fn) {removal = fn;} observe() {} disconnect() {}
         }});
-    return {start, stop, status, video, element, window, remove: () => removal()};
+    return {snap, start, stop, status, video, element, window, remove: () => removal()};
 }
 function camera() {
     const track = {label: 'Logitech C920e', stops: 0, stop() {this.stops++;},
@@ -72,4 +77,13 @@ test('unavailable camera API, missing device, and busy camera allow retry', asyn
         assert.match(ui.status.textContent, /Start camera/);
         assert.equal(ui.start.disabled, false);
     }
+});
+
+test('Snap freezes the displayed frame before the garment moves', async () => {
+    const ui = setup(async () => camera());
+    await ui.start.listeners.click();
+    Object.assign(ui.video, {readyState: 4, videoWidth: 10, videoHeight: 10, pixel: 'left'});
+    ui.snap.listeners.click();
+    ui.video.pixel = 'right';
+    assert.equal(ui.status.frame, 'left');
 });

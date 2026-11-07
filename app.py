@@ -14,7 +14,7 @@ import gradio as gr
 from inference import predict, sample
 from workflow import CATEGORIES, confirm, edit, snap
 from storage import ListingStorage
-from camera import camera_preview
+from camera import camera_preview, decode_snap
 
 
 def create_app(storage=None):
@@ -23,13 +23,14 @@ def create_app(storage=None):
         pending = gr.State(None)
         session = gr.State(None)
         gr.Markdown("# SmartListingShutter\nSimulated inference recognizes the sample T-shirt only.")
-        camera_preview()
+        camera = camera_preview()
+        frozen = gr.State(None)
         with gr.Row():
             source = gr.Image(value=sample()[0], type="pil", format="png",
                               sources=["upload"], label="Source still")
             preview = gr.Image(interactive=False, format="png", label="Garment cutout")
         with gr.Row():
-            capture = gr.Button("Snap", variant="primary")
+            capture = gr.Button("Snap still", variant="primary")
             retry = gr.Button("Retry", interactive=False)
             discard = gr.Button("Discard", interactive=False)
             reset = gr.Button("Load sample")
@@ -45,15 +46,17 @@ def create_app(storage=None):
         saved = gr.Gallery(label="Confirmed items in this session", type="pil", format="png")
         refresh = gr.Button("Refresh saved items")
 
-        outputs = [pending, preview, category, colors, capture, retry, discard, status, save]
+        outputs = [pending, preview, category, colors, capture, retry, discard, status, save, frozen]
 
-        def render(review, message):
+        def render(review, message, frame=None):
             active = review is not None
+            captured = active or frame is not None
             return (review, review.image if active else None,
                     gr.update(value=review.category if active else None, interactive=active),
                     gr.update(value=list(review.colors) if active else [], interactive=active),
-                    gr.update(interactive=not active), gr.update(interactive=active),
-                    gr.update(interactive=active), message, gr.update(interactive=active))
+                    gr.update(interactive=not captured), gr.update(interactive=captured),
+                    gr.update(interactive=captured), message, gr.update(interactive=active),
+                    gr.skip() if active and frame is None else frame)
 
         def saved_items(session_id):
             return [(item["front_image_path"],
@@ -83,12 +86,21 @@ def create_app(storage=None):
             try:
                 review = snap(frame, predict)
             except ValueError as error:
-                return render(None, str(error))
-            return render(review, "Review the cutout and edit the suggestions.")
+                return render(None, str(error), frame)
+            return render(review, "Review the cutout and edit the suggestions.", frame)
 
-        def capture_once(frame, review):
-            if review is not None:
-                return render(review, "A capture is already open for review.")
+        def capture_once(frame, previous):
+            if previous is not None:
+                return [gr.skip()] * len(outputs)
+            return process(frame)
+
+        def capture_camera(previous, event: gr.EventData):
+            if previous is not None:
+                return [gr.skip()] * len(outputs)
+            try:
+                frame = decode_snap(getattr(event, "frame", None))
+            except ValueError as error:
+                return render(None, str(error))
             return process(frame)
 
         def update_fields(review, selected, palette):
@@ -107,8 +119,9 @@ def create_app(storage=None):
         save.click(confirm_review, [pending, category, colors, session], [*outputs, saved], **queue)
         app.load(open_session, session, [session, session_label, saved], **queue)
         refresh.click(saved_items, session, saved, **queue)
-        capture.click(capture_once, [source, pending], outputs, **queue)
-        retry.click(process, source, outputs, **queue)
+        capture.click(capture_once, [source, frozen], outputs, **queue)
+        camera.click(capture_camera, frozen, outputs, trigger_mode="once", **queue)
+        retry.click(process, frozen, outputs, **queue)
         discard.click(lambda: render(None, "Capture discarded."), outputs=outputs, **queue)
         source.input(lambda: render(None, "Source changed. Click Snap."), outputs=outputs, **queue)
         reset.click(lambda: (sample()[0], *render(None, "Sample ready. Click Snap.")),

@@ -1,8 +1,20 @@
-// This component deliberately has no Gradio trigger/upload/server calls.
 const video = element.querySelector('video');
 const status = element.querySelector('[role="status"]');
 const start = element.querySelector('[data-start]');
 const stop = element.querySelector('[data-stop]');
+const snap = element.querySelector('[data-snap]');
+snap.addEventListener('click', () => {
+    if (!stream || snap.disabled || video.readyState < 2) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    if (canvas.width * canvas.height > 4000000) {
+        status.textContent = 'Use a camera resolution of at most 4 megapixels.';
+        return;
+    }
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    trigger('click', {frame: canvas.toDataURL('image/png')});
+});
 let stream = null;
 let generation = 0;
 let disposed = false;
@@ -14,6 +26,7 @@ function release(message = 'Camera off.') {
     video.srcObject = null;
     start.disabled = disposed;
     stop.disabled = true;
+    snap.disabled = true;
     status.textContent = message;
 }
 
@@ -43,8 +56,9 @@ start.addEventListener('click', async () => {
         status.textContent = 'Camera active — starting preview.';
         await video.play();
         if (request === generation) {
+            snap.disabled = false;
             const name = acquired.getVideoTracks()[0]?.label || 'Selected camera';
-            status.textContent = `Camera active — ${name}. Segmentation unavailable.`;
+            status.textContent = `Camera active — ${name}. Ready to snap.`;
         }
     } catch (error) {
         if (request !== generation) return;
