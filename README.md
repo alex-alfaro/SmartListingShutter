@@ -15,48 +15,21 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-The first workflow issue is [A4-5](https://linear.app/a4-projects/issue/A4-5/review-an-uploaded-garment-using-fake-inference). Keep local listing data under the ignored `data/` directory and use synthetic fixtures for automated tests.
+## Capture an item
 
-Open the local URL printed by Gradio. Click Snap, change the category and colors, then Confirm, Retry or Discard. Confirm saves the edited metadata and transparent PNG and adds it to the current session's gallery. Retry and Discard do not save. Unsupported uploads can be recovered with Load sample. The source still can be downloaded from the image toolbar for testing the matching upload.
+Open the printed localhost URL in Vivaldi and allow camera access. The studio requests video on load and assigns a number before the first shot. Hover or focus the camera name pill to inspect its current settings and browser-reported capabilities.
 
-## Camera preview (A4-8)
+With two or more cameras connected, choose a device from the Camera dropdown beside Snap. Switching keeps your current photos and selected position.
 
-The pilot browser is **Vivaldi** on Windows 11 with a Logitech C920e. Open the app
-at its printed localhost URL, click **Start camera**, and allow camera access.
-Choose the C920e in the browser camera settings if another camera is selected.
-The active status shows the selected device. **Stop camera** releases the camera
-and clears the preview; closing the page also releases it. Audio is never requested.
-If access is denied, allow Camera in Vivaldi's site settings and check Windows
-camera privacy settings, then click Start camera again (reload if required).
-If the camera is busy, close other camera apps and retry.
+On startup and camera switch, the studio requests native video up to 2560 × 1440 within the pilot capture limit. Snap saves the negotiated frame dimensions as PNG. Check width and height under Current settings in the camera pill. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
 
-This increment is preview only: no camera frames are uploaded, recorded, or passed
-to inference or storage. Segmentation is explicitly unavailable. The existing
-Snap button processes the **source still** below the camera, not the camera feed.
-Exact camera Snap is tracked in A4-9.
+1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
+2. Capture the back and label. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
+3. Choose the category and optionally enter up to two comma-separated colors. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
+4. Review confirmed items below the camera, newest first. Existing single-photo listings show their saved front.
 
-Run camera lifecycle tests with Node.js 18 or newer: `node --test tests/test_camera.cjs`.
-For the physical pilot check in Vivaldi:
+Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
 
-1. Deny camera permission; verify the recovery message and absence of a preview.
-2. Allow permission and retry; verify a moving C920e preview and active indication.
-3. Present a garment without clicking Snap. Verify no review opens and no listing
-   or image is added under the data directory.
-4. Stop; verify the video clears, the camera indicator turns off (when no other
-   app uses it), and another camera app can acquire the C920e. Restart the preview.
-5. Unplug the camera and verify recovery guidance. Reconnect and retry. Close the
-   tab while active and verify camera release.
+Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
-Automated tests use simulated media tracks; the physical Vivaldi/C920e checklist
-must be run on the pilot workstation before pilot acceptance.
-
-Confirmed listings are stored in `data/listings.sqlite3` and `data/images/`. Set `SLS_DATA_DIR` to change this location. Back up the entire directory together while the app is stopped. Only processed cutouts are persisted.
-
-Each browser session receives a new session identifier, displayed above its saved items. To reopen a session after an app restart, set its displayed identifier before launching:
-
-```powershell
-$env:SLS_SESSION_ID = 'paste-the-session-identifier-here'
-.\.venv\Scripts\python.exe app.py
-```
-
-Unset `SLS_SESSION_ID` to return to separate browser sessions. New sessions hide earlier items without deleting them. Repeated confirmation of the same capture creates one listing. A failed save keeps the review available for retry and removes its partial image; startup also removes images left by interrupted, uncommitted saves. The managed images directory is exclusively for application assets.
+Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, negotiated dimensions against a saved PNG, switching between connected cameras, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.

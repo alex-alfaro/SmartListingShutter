@@ -1,4 +1,4 @@
-"""SQLite metadata and managed transparent PNGs for confirmed listings."""
+"""SQLite metadata and position-specific PNGs for confirmed listings."""
 
 from datetime import datetime, timezone
 from contextlib import closing
@@ -8,11 +8,13 @@ from pathlib import Path
 import sqlite3
 from uuid import UUID
 
-from workflow import validate_review
+from workflow import POSITIONS, validate_review
 
 
 class ListingStorage:
-    def __init__(self, root="data"):
+    def __init__(self, root=None):
+        if root is None:
+            root = os.environ.get("SLS_DATA_DIR") or Path(__file__).resolve().parent / "data"
         self.root = Path(root).resolve()
         self.images = self.root / "images"
         self.images.mkdir(parents=True, exist_ok=True)
@@ -25,7 +27,14 @@ class ListingStorage:
                 updated_at TEXT NOT NULL, suggestions TEXT NOT NULL)""")
             # Serialize recovery with saves, including saves in another process.
             db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS item_numbers (
+                number INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL,
+                session_id TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS item_photos (
+                id TEXT NOT NULL, position TEXT NOT NULL, filename TEXT NOT NULL,
+                PRIMARY KEY(id, position))""")
             managed = {row[0] for row in db.execute("SELECT front_image_path FROM listings")}
+            managed.update(row[0] for row in db.execute("SELECT filename FROM item_photos"))
             for path in self.images.glob("*.png"):
                 if path.name not in managed:
                     path.unlink()
@@ -42,9 +51,35 @@ class ListingStorage:
         listing_id = str(UUID(review.id))
         if review.image.mode != "RGBA" or review.image.getchannel("A").getextrema() != (0, 255):
             raise ValueError("A transparent garment cutout is required.")
-        path = self.images / f"{listing_id}.png"
+        return self._save_images(listing_id, session_id, review.category, review.colors,
+                                 {"front": review.image}, {"category": review.original_category,
+                                                          "colors": review.original_colors})
+
+    def reserve(self, listing_id, session_id):
+        """Allocate once per draft UUID, including repeated opens and save retries."""
+        listing_id = str(UUID(listing_id))
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO item_numbers(id,session_id) SELECT ?,?
+                          WHERE NOT EXISTS (SELECT 1 FROM item_numbers WHERE id=?)""",
+                       (listing_id, session_id, listing_id))
+            row = db.execute("SELECT number FROM item_numbers WHERE id=? AND session_id=?",
+                             (listing_id, session_id)).fetchone()
+            if row is None:
+                raise ValueError("Item belongs to another session.")
+            return row[0]
+
+    def save_item(self, listing_id, session_id, category, colors, photos):
+        if set(photos) != set(POSITIONS):
+            raise ValueError("Capture every position before confirming.")
+        validate_review(category, colors)
+        listing_id = str(UUID(listing_id))
+        self.reserve(listing_id, session_id)
+        return self._save_images(listing_id, session_id, category, colors, photos, {})
+
+    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions):
         db = self._connect()
-        written = False
+        written = []
         try:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT session_id FROM listings WHERE id = ?", (listing_id,)).fetchone()
@@ -53,16 +88,21 @@ class ListingStorage:
                     raise ValueError("This capture belongs to another session.")
                 return listing_id
             # Exclusive creation prevents overwriting any existing asset.
-            with path.open("xb") as output:
-                written = True
-                review.image.save(output, format="PNG")
-                output.flush()
-                os.fsync(output.fileno())
+            for position, photo in photos.items():
+                suffix = "" if position == "front" else f"-{position}"
+                path = self.images / f"{listing_id}{suffix}.png"
+                with path.open("xb") as output:
+                    written.append(path)
+                    photo.save(output, format="PNG")
+                    output.flush()
+                    os.fsync(output.fileno())
+                db.execute("INSERT INTO item_photos VALUES (?,?,?)",
+                           (listing_id, position, path.name))
             now = datetime.now(timezone.utc).isoformat()
             db.execute("INSERT INTO listings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
-                listing_id, session_id, "confirmed", review.category,
-                json.dumps(review.colors), path.name, now, now,
-                json.dumps({"category": review.original_category, "colors": review.original_colors}),
+                listing_id, session_id, "confirmed", category,
+                json.dumps(colors), f"{listing_id}.png", now, now,
+                json.dumps(suggestions),
             ))
             db.commit()
             return listing_id
@@ -70,7 +110,7 @@ class ListingStorage:
             # Keep the writer lock during cleanup so another save/recovery
             # cannot reuse this filename before we remove the failed asset.
             try:
-                if written:
+                for path in written:
                     path.unlink(missing_ok=True)
             finally:
                 db.rollback()
@@ -81,13 +121,18 @@ class ListingStorage:
     def list_session(self, session_id):
         with closing(self._connect()) as db:
             db.row_factory = sqlite3.Row
-            rows = db.execute("SELECT * FROM listings WHERE session_id = ? ORDER BY created_at, id",
+            rows = db.execute("SELECT l.*, n.number FROM listings l LEFT JOIN item_numbers n USING(id) WHERE l.session_id = ? ORDER BY created_at DESC, id DESC",
                               (session_id,)).fetchall()
+            photos = {}
+            for record in db.execute("""SELECT p.* FROM item_photos p JOIN listings l USING(id)
+                                        WHERE l.session_id=?""", (session_id,)):
+                photos.setdefault(record["id"], {})[record["position"]] = str(self.images / record["filename"])
         result = []
         for row in rows:
             item = dict(row)
             item["colors"] = json.loads(item["colors"])
             item["suggestions"] = json.loads(item["suggestions"])
             item["front_image_path"] = str(self.images / item["front_image_path"])
+            item["photos"] = photos.get(item["id"], {"front": item["front_image_path"]})
             result.append(item)
         return result

@@ -32,6 +32,10 @@ def snap(frame, predict):
         raise ValueError("Use an image of at most 4 megapixels.")
     frozen = frame.convert("RGB")
     result = predict(frozen)
+    if not hasattr(result, "mask"):
+        result = next(iter(result), None)
+    if result is None:
+        raise ValueError("No garment detected. Retry or discard and snap again.")
     mask = result.mask
     if mask.mode != "L" or mask.size != frozen.size or mask.getextrema() != (0, 255):
         raise ValueError("The mask is unusable. Retry with the sample.")
@@ -51,3 +55,11 @@ def confirm(review, session_id, storage):
         raise ValueError("Click Snap first.")
     validate_review(review.category, list(review.colors))
     return storage.save(review, session_id)
+
+
+# Insertion order drives the capture sequence and the gallery.
+POSITIONS = {
+    "front": ("Front", "Lay flat, neckline up"),
+    "back": ("Back", "Turn the garment over"),
+    "label": ("Label", "Fill the frame with the label"),
+}
