@@ -3,56 +3,22 @@
 **Status:** MVP pilot scope agreed, 2026-11-05  
 **Purpose:** Shared source of truth for human contributors and AI coding agents. Update this spec when requirements or decisions change.
 
-## 1. Product goal
+## Current milestone — three-shot capture pilot
 
-SmartListingShutter helps a worker turn second-hand children's clothing into accurate, reviewable web-shop listing drafts. The worker presents one garment to a camera; SLS shows a plain live preview. The worker clicks **Snap** to capture that garment, remove the background, and generate listing suggestions. The worker must review and confirm or edit the suggestions before the listing is saved.
+The operator captures one numbered item as a set of front, back, and label photos. Opening the studio reserves an item number and requests the camera. The dominant upper preview is accompanied by a selectable position rail with placement guides and captured thumbnails.
 
-SLS creates drafts only. Publishing to a shop, pricing, condition grading, and automatic claims about materials are out of scope unless added explicitly.
+- **FR-1 Camera.** Show the selected camera, support stop/reconnect and explain permission or device failures.
+- **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. All scene content is accepted; the pilot bypasses masks and inference. Technical format and size limits still apply.
+- **FR-4–5 Metadata and review.** Enter a category and zero to two colors. Enable confirmation when all configured positions and required metadata are present. Allow role selection and retakes until confirmation.
+- **FR-6 Persistence.** Save all photos and metadata atomically on explicit confirmation, then start the next numbered item. Show a read-only session gallery newest first, with the front as the main image, secondary shots, and metadata pills. Preserve historical front-only listings.
+- **FR-7 Extension.** Position definitions drive selection, completion, storage and gallery presentation. Future model integration operates on snapped frames.
+- **FR-8 Privacy.** Never retain video or unselected frames. Pending photos stay in browser memory. Only confirmed photos are persisted. Do not log image contents or use them for training.
 
-## 2. Scope
+Current pilot acceptance covers automatic camera startup, numbering before capture, independent retakes, shutter feedback, manual metadata, complete-set confirmation, save recovery and newest-first gallery display. Editing confirmed items is out of scope.
 
-### MVP
+## Subsequent inference milestone
 
-- One garment per capture; front view only.
-- Live camera preview with clear controls to start and stop the camera.
-- Assume one visible garment per frame and a new item per accepted Snap.
-- The worker explicitly clicks **Snap**; detection must never create a listing or capture repeatedly by itself.
-- Remove the background and produce one front listing image containing only the garment, preferably as a transparent PNG.
-- Suggest a garment category and a palette of up to two colors.
-- After Snap, show the background-removed image in the listing preview.
-- Present a listing preview. The worker can edit the category and colors, retry the capture/segmentation, discard the capture, or confirm it.
-- Persist confirmed listing data and its image, and show saved items from the current session.
-- Report camera, segmentation, classification, or storage failures and provide a safe retry path.
-
-### Later scope (not MVP)
-
-- Front, back, and close-up image set per garment.
-- Brand and size recognition from a garment label, with worker review/edit.
-- Additional listing fields, bulk export, and integrations with shop platforms.
-
-Keep the data model extensible for these fields and images, but do not build their capture or inference flow in the MVP.
-
-## 3. User workflow
-
-1. The worker opens a session and grants camera access.
-2. SLS shows the live camera feed so the worker can position the garment.
-3. When the worker is satisfied with the framing, they click **Snap**. SLS freezes that frame, ensures the segmentation corresponds to it, removes the background, and creates a transparent garment image.
-4. SLS suggests a category and up to two colors for the captured item, then displays the cutout and suggestions for review.
-5. The worker edits, retries, discards, or confirms. On confirmation, SLS saves the processed image and listing metadata and acknowledges success. The worker can then present the next garment.
-6. Camera, segmentation, classification, or persistence failure must not silently save a listing. Explain the problem and offer retry.
-
-Only confirmed items are considered saved listings. Preserve the processed image when metadata is edited; do not make a new inference call just to save an edit. Do not retain video or raw camera frames by default.
-
-## 4. Functional requirements
-
-- **FR-1 Camera:** Use the browser camera through the Gradio interface. Explain permission denial and provide a recovery path. Clearly indicate when the camera is active.
-- **FR-2 Frozen-frame segmentation:** Run detection only on the frozen frame after Snap. Use the first detection for the single visible garment. Each accepted Snap represents a new item.
-- **FR-3 Snap and cutout:** Only the worker's Snap action creates a pending item. Process the snapped frame with a matching segmentation mask, remove pixels outside the garment, and produce a listing image with transparency (PNG or an equivalent alpha-capable format). Do not use the unmasked camera frame as the listing image. If segmentation is unusable, block confirmation and offer retry; do not silently save an image with its background.
-- **FR-4 Suggestions:** For the snapped garment, inference returns a category suggestion and zero to two color suggestions. Include confidence when supplied. Low-confidence or unavailable suggestions are shown as uncertain, not as facts.
-- **FR-5 Review:** The worker can change the category and colors, remove a color, retry, or discard the pending item. Enforce the two-color maximum in both UI and workflow validation.
-- **FR-6 Persistence:** Confirming saves the processed image and metadata. Surface failures and never report success unless both are durably saved. Handle partial failure (for example, image written but database insert failed) with cleanup or a recoverable state. A restart must not corrupt or lose previously confirmed records.
-- **FR-7 Inference backends:** Keep model-specific calls out of UI callbacks. Use a small application-level boundary so a local or remote backend can be changed without rewriting the workflow; do not build a plugin system or multiple backends for the MVP.
-- **FR-8 Privacy:** Do not log image contents, credentials, or unnecessary personal information. Do not use captured images for training. Do not retain video or unselected camera frames.
+The following architecture and inference criteria describe the planned model-enabled workflow. The current UI milestone uses the capture requirements above.
 
 ## 5. Proposed architecture
 
@@ -139,7 +105,7 @@ For the first runnable application (A4-5), use a synthetic T-shirt still with de
 3. **Segmentation and cutout:** Integrate one segmentation implementation, produce a quality-checked transparent cutout, and evaluate edge quality on representative garments/backgrounds.
 4. **Metadata inference:** Add category/color suggestions behind the small inference boundary and evaluate accuracy on representative children's clothing. Keep worker review mandatory.
 5. **Hardening:** Exercise latency, poor masks, retries, failure cleanup, deletion, restart recovery, and privacy/storage limits.
-6. **Later features:** Add back/label image roles and brand/size only as a separate spec change with review and acceptance criteria.
+6. **Later features:** Add brand/size recognition only as a separate spec change with review and acceptance criteria.
 
 For each step, agents should read this spec and relevant existing code first, make the smallest complete change, add or update targeted tests, run those tests, and report assumptions, changed files, and validation results. Do not silently expand scope or introduce a model/vendor, cloud database, service split, framework of abstractions, or shop integration without approval.
 
@@ -147,7 +113,7 @@ For each step, agents should read this spec and relevant existing code first, ma
 
 - Use one shared Windows 11 workstation with 26 GB of system memory, an NVIDIA RTX A4500 GPU, and a Logitech C920e webcam. Run inference and storage locally.
 - Workers use the workstation without accounts. Filter the saved-items view to the current session. Confirmed records and their images survive session changes and restarts until explicitly deleted.
-- Process the snapped still at its native camera resolution up to a tested input cap. Save the confirmed front image as a transparent PNG.
+- Process the snapped still at its native camera resolution up to a tested input cap. Save all confirmed pilot positions as PNGs.
 - Track delivery in [SmartListingShutter MVP on Linear](https://linear.app/a4-projects/project/smartlistingshutter-mvp-8954b036cb7a). This file governs requirements.
 
 ### Open decisions

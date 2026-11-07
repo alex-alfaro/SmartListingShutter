@@ -13,7 +13,7 @@ snap.addEventListener('click', () => {
         return;
     }
     canvas.getContext('2d').drawImage(video, 0, 0);
-    trigger('click', {frame: canvas.toDataURL('image/png')});
+    recordShot(canvas.toDataURL('image/png'));
 });
 let stream = null;
 let generation = 0;
@@ -56,7 +56,7 @@ start.addEventListener('click', async () => {
         status.textContent = 'Camera active — starting preview.';
         await video.play();
         if (request === generation) {
-            snap.disabled = false;
+            refresh();
             const name = acquired.getVideoTracks()[0]?.label || 'Selected camera';
             status.textContent = `Camera active — ${name}. Ready to snap.`;
         }

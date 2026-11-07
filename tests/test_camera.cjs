@@ -13,7 +13,7 @@ function setup(getUserMedia, play = async () => {}) {
     const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
     let removal;
     vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia}},
-        trigger: (name, data) => {status.frame = data.frame;},
+        refresh: () => {snap.disabled = false;}, recordShot: frame => {status.frame = frame;},
         document: {documentElement: {}, createElement: () => {
             let pixel;
             return {getContext: () => ({drawImage: v => {pixel = v.pixel;}}), toDataURL: () => pixel};

@@ -55,3 +55,11 @@ def confirm(review, session_id, storage):
         raise ValueError("Click Snap first.")
     validate_review(review.category, list(review.colors))
     return storage.save(review, session_id)
+
+
+# Insertion order drives the capture sequence and the gallery.
+POSITIONS = {
+    "front": ("Front", "Lay flat, neckline up"),
+    "back": ("Back", "Turn the garment over"),
+    "label": ("Label", "Fill the frame with the label"),
+}
