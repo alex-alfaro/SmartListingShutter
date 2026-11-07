@@ -10,6 +10,7 @@ let session = sessionStorage.getItem('sls-session') || crypto.randomUUID();
 sessionStorage.setItem('sls-session', session);
 let item = crypto.randomUUID();
 let selected = positions[0];
+// Keep pending frames in the tab. Only Confirm sends them to storage.
 let photos = {};
 let ready = false;
 let saving = false;

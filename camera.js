@@ -38,6 +38,7 @@ function updateSpecs() {
 }
 info.addEventListener('mouseenter', updateSpecs);
 cameraName.addEventListener('focus', updateSpecs);
+// A late permission grant must never reconnect a stopped or superseded camera.
 let generation = 0;
 let disposed = false;
 
@@ -91,7 +92,7 @@ async function startCamera() {
             return;
         }
         const choice = select.value;
-        // Prefer the largest landscape mode in the pilot's four-megapixel budget.
+        // Prefer native QHD when available. Lower-resolution cameras can negotiate down.
         const constraints = {
             width: {ideal: 2560, max: 2560},
             height: {ideal: 1440, max: 1440},

@@ -22,6 +22,7 @@ def camera_preview(functions):
         for key, (label, guide) in POSITIONS.items())
     options = "".join(f"<option>{value}</option>" for value in CATEGORIES)
     template = (base / "station.html").read_text().replace("<!--slots-->", slots)
+    # Both scripts share the component scope. Start only after their handlers are installed.
     return gr.HTML(value=template.replace("<!--categories-->", options),
                    css_template=(base / "station.css").read_text(),
                    js_on_load=(base / "station.js").read_text() + "\n" + (base / "camera.js").read_text() + "\nstart.click(); loadItem();",

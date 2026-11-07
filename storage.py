@@ -1,4 +1,4 @@
-"""SQLite metadata and managed transparent PNGs for confirmed listings."""
+"""SQLite metadata and position-specific PNGs for confirmed listings."""
 
 from datetime import datetime, timezone
 from contextlib import closing
@@ -56,6 +56,7 @@ class ListingStorage:
                                                           "colors": review.original_colors})
 
     def reserve(self, listing_id, session_id):
+        """Allocate once per draft UUID, including repeated opens and save retries."""
         listing_id = str(UUID(listing_id))
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")

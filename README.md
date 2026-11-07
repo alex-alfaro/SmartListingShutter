@@ -17,7 +17,11 @@ py -3.12 -m venv .venv
 
 ## Capture an item
 
-Open the printed localhost URL in Vivaldi and allow camera access. The studio requests video on load and assigns a number before the first shot. Hover or focus the camera name pill to inspect its current settings and browser-reported capabilities. With two or more cameras connected, choose a device from the Camera dropdown beside Snap. Switching keeps your current photos and selected position. On startup and camera switch, the studio requests native video up to 2560 × 1440 within the pilot capture limit. Snap saves the negotiated frame dimensions as PNG. Check width and height under Current settings in the camera pill. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
+Open the printed localhost URL in Vivaldi and allow camera access. The studio requests video on load and assigns a number before the first shot. Hover or focus the camera name pill to inspect its current settings and browser-reported capabilities.
+
+With two or more cameras connected, choose a device from the Camera dropdown beside Snap. Switching keeps your current photos and selected position.
+
+On startup and camera switch, the studio requests native video up to 2560 × 1440 within the pilot capture limit. Snap saves the negotiated frame dimensions as PNG. Check width and height under Current settings in the camera pill. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
 
 1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
 2. Capture the back and label. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
@@ -28,4 +32,4 @@ Pending photos are held in the browser until confirmation. Reloading discards th
 
 Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
-Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.
+Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, negotiated dimensions against a saved PNG, switching between connected cameras, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.
