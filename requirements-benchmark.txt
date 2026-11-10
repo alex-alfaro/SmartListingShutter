@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+transformers==4.57.1
+onnxruntime-gpu==1.23.2
+numpy==2.2.6
+Pillow==11.3.0
+huggingface-hub==0.36.0
+nvidia-ml-py==13.580.82

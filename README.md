@@ -64,3 +64,20 @@ Add a trusted local Python adapter exposing `predict(image, position)` and suppl
 The runner follows only referenced image paths. It records the manifest hash, image hashes, recording names, positions and timestamps. The default split assigns approximately 80% of recordings to tuning and the remainder to held-out evaluation, using seed 18. All views of one recording share a split. Use `--seed` and `--tuning-fraction` to change it. This assumes the dataset convention of one recording per garment. If a garment appears in multiple recordings, consolidate its grouping before evaluating it. Keep the recorded split fixed when tuning adapters.
 
 Each invocation requires a new output directory outside the dataset directory. It writes `index.json`, `run.json`, one aligned PNG mask per successful pair under the candidate name, and flushed per-pair records in `results.jsonl`. Missing images, adapter import errors, inference errors and invalid masks produce explicit failure records while other pairs continue. Exit codes are 0 for all pairs succeeding, 1 for completed runs containing failures, and 2 for setup errors. A process interruption leaves `run.json` marked `running` and preserves completed result lines. Retry into a new directory. The runner's elapsed time includes image loading and saving, so it provides an operational diagnostic timing. A4-19 adds controlled model latency measurements.
+
+### Run the three GPU candidates
+
+Install the pinned CUDA 12.4 benchmark environment and download the model assets before running inference. The commands below use native Windows Python and the RTX A4500. Downloads require internet access. Inference reads local checkpoints and frames.
+
+```powershell
+.\.venv-benchmark\Scripts\python.exe -m pip install -r requirements-benchmark.txt
+.\.venv-benchmark\Scripts\python.exe benchmark_assets.py
+.\.venv-benchmark\Scripts\python.exe compare_models.py --manifest $manifest --output data/benchmark-runs/native-smoke --split tuning --limit 3
+.\.venv-benchmark\Scripts\python.exe compare_models.py --manifest $manifest --output data/benchmark-runs/comparison-01
+```
+
+Review the smoke logs and `comparison.json` before starting the full run. The three candidates run sequentially in fresh processes. Each candidate directory contains the A4-18 masks/index/results plus `metrics.json`. The parent directory records package versions, pipeline source hashes, GPU details, complete package freeze and worker logs. The worker requires a working CUDA provider and records a preparation failure if it cannot initialize one. `--split tuning --limit 3` restricts the smoke test to the first tuning recording's three views while retaining the complete split in the index.
+
+U²-Net and BiRefNet use pinned ONNX weights with their documented preprocessing. Grounding DINO tiny uses a fixed clothing vocabulary and selects the highest-scoring qualifying box, using original query order to break ties. SAM 2.1 small segments that box. All three views use the same settings, including label shots whose intended foreground is the fabric and attached label. No manual metadata enters inference. Grounding DINO uses its Transformers implementation with custom CUDA kernels disabled, avoiding a native extension build.
+
+`preparation_seconds` includes imports, checkpoint validation and model loading. `cold_model_ready_seconds` adds the first inference attempt. Warm p95 uses the nearest-rank percentile of subsequent attempts, including failed detections. A separate successful-attempt p95 is recorded. Inference timing includes preprocessing, device computation and mask postprocessing, with CPU mask materialization completing GPU work. It excludes reading source PNGs and writing result files. NVML samples total device memory every 50 ms, recording its starting value, peak and increase. Other GPU applications can affect these device-wide figures. The results report records the measured environment and model-use terms in `BENCHMARK_REPORT.md`.
