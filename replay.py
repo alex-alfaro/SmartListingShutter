@@ -1,4 +1,5 @@
 """Development-only access to locally recorded garment clips."""
+import json
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException
@@ -14,6 +15,16 @@ def eligible(root, path):
             and path.is_file())
 
 
+def read_ground_truth(directory):
+    path = directory / "ground_truth.json"
+    if path.is_symlink():
+        raise ValueError("Use a regular ground-truth file.")
+    records = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if not isinstance(records, dict):
+        raise ValueError("Expected ground_truth.json to contain a recording map.")
+    return records
+
+
 def replay_routes(root):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -23,9 +34,10 @@ def replay_routes(root):
         for folder in FOLDERS:
             directory = root / folder
             if directory.is_dir() and directory.resolve() == directory:
+                annotated = read_ground_truth(directory)
                 for path in sorted(directory.iterdir()):
                     if eligible(root, path):
-                        clips.append(dict(name=path.name, folder=folder,
+                        clips.append(dict(name=path.name, folder=folder, annotated=path.name in annotated,
                                           url=f"/replay/{folder}/{quote(path.name, safe='')}"))
         return clips
 

@@ -25,7 +25,7 @@ On startup and camera switch, the studio requests native video up to 2560 × 144
 
 1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
 2. Capture the label, then the back. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
-3. Choose the shape, check up to two colors, and select or type a brand and size. Saved brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
+3. Choose the shape, select or type up to two colors, and select or type a brand and size. Saved color, brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
 4. Review confirmed items below the camera, newest first. Existing single-photo listings show their saved front.
 
 Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
@@ -40,6 +40,6 @@ Set `SLS_DEV_MODE=1` before starting the app to use recordings without camera pe
 
 Click a filename in the scrollable list fixed to the left edge. The selected recording starts playing automatically with audio muted. The studio reads MP4 and MOV files directly inside `dataset1/` and `videos/` under the configured data root. Reload to discover added files. Use the preview's play/pause and timeline controls to find a frame, then Snap or Retake at the recording's intrinsic resolution. Confirm saves the three PNGs as usual. Switching recordings prompts before discarding pending photos or metadata. Playback depends on the browser supporting the recording's codec. If Vivaldi reports that it cannot play a dataset clip, enable graphics acceleration and relaunch the browser.
 
-After capturing all three positions and choosing a shape, click **Save ground truth** before confirming or switching recordings. It writes `ground_truth.json` beside the selected video and PNGs under `ground_truth_images/`. Each entry is keyed by the video filename and includes dataset-relative image paths and playback timestamps by position, plus shape, brand, size and colors. Saving again updates that recording’s entry. The draft stays open for retakes or confirmation.
+After capturing all three positions and choosing a shape, click **Confirm item**. In development mode this also writes `ground_truth.json` beside the selected video and PNGs under `ground_truth_images/`. Each entry is keyed by the video filename and includes dataset-relative image paths and playback timestamps by position, plus shape, brand, size and colors. The recording list marks clips with a saved entry. To replace one, capture the clip again and confirm. If the dataset write fails, the studio keeps the saved item and offers a retry. Restarting in development mode also retries pending writes.
 
 Unset `SLS_DEV_MODE` and restart to return to live capture (the default).

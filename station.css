@@ -17,7 +17,7 @@
 .station .recordings button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;font-size:13px;border:0;border-radius:5px;padding:9px;background:transparent}
 .station .recordings button[aria-current]{background:#d6ece3;font-weight:700}
 .metadata fieldset{min-width:0;border:1px solid #b6c7c1;border-radius:9px;padding:6px 12px}
-.metadata fieldset label{display:inline-flex;align-items:center;gap:4px;margin:3px 8px 3px 0;font-size:14px;font-weight:400}
-.metadata fieldset input{margin:0}
+.metadata fieldset input{max-width:100%;box-sizing:border-box}
+.recordings button small{color:#136e60}
 @media(max-width:900px){.station:has(.recordings) .workspace{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.station:has(.recordings){padding:8px}.station:has(.recordings) .slots{grid-template-columns:minmax(0,1fr)}.metadata input{max-width:100%;box-sizing:border-box}}

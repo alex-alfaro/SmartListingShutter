@@ -16,8 +16,10 @@
 <datalist id="sls-brands"><!--brands--></datalist>
 <label>Size<input data-size list="sls-sizes" placeholder="Choose or enter size"></label>
 <datalist id="sls-sizes"><!--sizes--></datalist>
-<fieldset data-colors><legend>Colors (up to two)</legend><!--colors--></fieldset>
-<!--export-->
+<fieldset data-colors><legend>Colors (up to two)</legend>
+<input list="sls-colors" aria-label="First color" placeholder="Choose or enter color">
+<input list="sls-colors" aria-label="Second color" placeholder="Second color (optional)">
+<datalist id="sls-colors"><!--colors--></datalist></fieldset>
 <button data-confirm class="primary" disabled>Confirm item</button></section>
 <p data-message aria-live="polite"></p><section><h2>Confirmed items</h2><div class="gallery" data-gallery></div></section>
 <small data-session></small></main>

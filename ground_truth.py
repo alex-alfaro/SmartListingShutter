@@ -1,6 +1,5 @@
 """Publish replay annotations with dataset-relative, immutable image references."""
 import hashlib
-from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -8,11 +7,11 @@ from tempfile import TemporaryDirectory
 
 from filelock import FileLock
 
-from replay import FOLDERS, eligible
+from replay import FOLDERS, eligible, read_ground_truth
 from workflow import POSITIONS
 
 
-def export_recording(root, folder, name, photos, timestamps, metadata):
+def validate_recording(root, folder, name, timestamps):
     clip = root / folder / name
     if (folder not in FOLDERS or Path(name).name != name or not eligible(root, clip)):
         raise ValueError("Choose a dataset recording.")
@@ -21,7 +20,11 @@ def export_recording(root, folder, name, photos, timestamps, metadata):
         for time in timestamps.values()
     ):
         raise ValueError("Each capture needs a playback timestamp.")
-    dataset = clip.parent
+
+
+def export_recording(root, folder, name, photos, timestamps, metadata):
+    validate_recording(root, folder, name, timestamps)
+    dataset = root / folder
     images = dataset / "ground_truth_images"
     manifest = dataset / "ground_truth.json"
     lock = dataset / ".ground_truth.lock"
@@ -31,15 +34,13 @@ def export_recording(root, folder, name, photos, timestamps, metadata):
         stage = Path(staging)
         paths = {}
         for position in POSITIONS:
-            buffer = BytesIO()
-            photos[position].save(buffer, format="PNG")
-            png = buffer.getvalue()
+            png = photos[position].read_bytes()
             filename = hashlib.sha256(png).hexdigest() + ".png"
             (stage / filename).write_bytes(png)
             paths[position] = (Path(images.name) / filename).as_posix()
 
         with FileLock(lock, timeout=30):
-            records = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+            records = read_ground_truth(dataset)
             records[name] = dict(images=paths, timestamps_seconds=timestamps, metadata=metadata)
             update = stage / manifest.name
             update.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

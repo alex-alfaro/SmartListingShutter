@@ -1,4 +1,5 @@
 """Local three-position camera workstation."""
+import logging
 import os
 from uuid import uuid4
 from urllib.parse import quote
@@ -26,34 +27,36 @@ def create_app(storage=None, *, replay=False):
                                     for key, path in row["photos"].items()}))
         return dict(number=number, gallery=gallery, session=session, choices=storage.choices())
 
-    def read_capture(data):
+    if replay:
+        from ground_truth import validate_recording
+        for folder, name in storage.pending_exports():
+            try:
+                storage.publish_ground_truth(folder, name)
+            except (OSError, ValueError) as error:
+                logging.warning("Ground truth still pending for %s/%s: %s", folder, name, error)
+
+    def confirm_item(data):
         if set(data["photos"]) != set(POSITIONS):
             raise ValueError("Capture all positions first.")
         validate_review(data["category"], data["colors"])
         photos = {key: decode_snap(value) for key, value in data["photos"].items()}
-        return photos, data.get("brand", "").strip(), data.get("size", "").strip()
-
-    def confirm_item(data):
-        photos, brand, size = read_capture(data)
-        return storage.save_item(data["id"], os.getenv("SLS_SESSION_ID") or data["session"],
-                                 data["category"], data["colors"], photos, brand, size)
-
-    functions = [open_item, confirm_item]
-    if replay:
-        from ground_truth import export_recording
-
-        def save_ground_truth(data):
-            photos, brand, size = read_capture(data)
-            path = export_recording(storage.root, data["folder"], data["name"], photos,
-                                    data["timestamps"], dict(shape=data["category"], brand=brand,
-                                                             size=size, colors=data["colors"]))
-            storage.remember_choices(brand, size)
-            return path
-
-        functions.append(save_ground_truth)
+        recording = None
+        if replay:
+            recording = (data["folder"], data["name"], data["timestamps"])
+            validate_recording(storage.root, *recording)
+        item = storage.save_item(data["id"], os.getenv("SLS_SESSION_ID") or data["session"],
+                                 data["category"], data["colors"], photos,
+                                 data.get("brand", "").strip(), data.get("size", "").strip(), recording)
+        if replay:
+            try:
+                storage.publish_ground_truth(data["folder"], data["name"])
+            except (OSError, ValueError) as error:
+                logging.warning("Ground truth still pending for %s: %s", item, error)
+                return {"ground_truth_pending": True}
+        return item
 
     with gr.Blocks(analytics_enabled=False, title="SmartListingShutter") as app:
-        camera_preview(functions, replay=replay)
+        camera_preview([open_item, confirm_item], replay=replay)
     return app
 
 

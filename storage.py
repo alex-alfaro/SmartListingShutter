@@ -39,6 +39,9 @@ class ListingStorage:
                     db.execute(f"ALTER TABLE listings ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
             db.execute("""CREATE TABLE IF NOT EXISTS choices (
                 field TEXT, value TEXT COLLATE NOCASE, PRIMARY KEY(field, value))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS pending_ground_truth (
+                id TEXT PRIMARY KEY, folder TEXT, name TEXT, timestamps TEXT,
+                UNIQUE(folder, name))""")
             managed = {row[0] for row in db.execute("SELECT front_image_path FROM listings")}
             managed.update(row[0] for row in db.execute("SELECT filename FROM item_photos"))
             for path in self.images.glob("*.png"):
@@ -75,15 +78,15 @@ class ListingStorage:
                 raise ValueError("Item belongs to another session.")
             return row[0]
 
-    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size=""):
+    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size="", recording=None):
         if set(photos) != set(POSITIONS):
             raise ValueError("Capture every position before confirming.")
         validate_review(category, colors)
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size)
+        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size, recording)
 
-    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size=""):
+    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None):
         db = self._connect()
         written = []
         try:
@@ -112,7 +115,13 @@ class ListingStorage:
                 json.dumps(colors), f"{listing_id}.png", now, now,
                 json.dumps(suggestions), brand, size,
             ))
-            self._add_choices(db, brand, size)
+            choices = [("brand", brand), ("size", size)] + [("color", color) for color in colors]
+            db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
+                           [(field, value) for field, value in choices if value])
+            if recording:
+                folder, name, timestamps = recording
+                db.execute("INSERT OR REPLACE INTO pending_ground_truth VALUES (?, ?, ?, ?)",
+                           (listing_id, folder, name, json.dumps(timestamps)))
             db.commit()
             return listing_id
         except Exception:
@@ -127,14 +136,27 @@ class ListingStorage:
         finally:
             db.close()
 
-    @staticmethod
-    def _add_choices(db, brand, size):
-        db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
-                       [(field, value) for field, value in (("brand", brand), ("size", size)) if value])
+    def pending_exports(self):
+        with closing(self._connect()) as db:
+            return list(db.execute("SELECT folder, name FROM pending_ground_truth"))
 
-    def remember_choices(self, brand, size):
+    def publish_ground_truth(self, folder, name):
+        from ground_truth import export_recording
+
+        # Serialize publication with newer confirmations for the same recording.
+        # Keep the job on disk until the manifest has been atomically replaced.
         with closing(self._connect()) as db, db:
-            self._add_choices(db, brand, size)
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT id, timestamps, category, colors, brand, size
+                                FROM pending_ground_truth JOIN listings USING(id) WHERE folder=? AND name=?""",
+                             (folder, name)).fetchone()
+            if row:
+                listing_id, times, shape, colors, brand, size = row
+                photos = {pos: self.images / filename for pos, filename in db.execute(
+                    "SELECT position, filename FROM item_photos WHERE id=?", (listing_id,))}
+                export_recording(self.root, folder, name, photos, json.loads(times),
+                                 dict(shape=shape, colors=json.loads(colors), brand=brand, size=size))
+                db.execute("DELETE FROM pending_ground_truth WHERE id=?", (listing_id,))
 
     def choices(self):
         with closing(self._connect()) as db:

@@ -30,7 +30,6 @@ def camera_preview(functions, *, replay=False):
         controls = ""
         template = template.replace("<!--recordings-->", '<nav class="recordings" aria-label="Recordings">'
                                     '<h2>Recordings</h2><div data-clips></div></nav>')
-        template = template.replace("<!--export-->", '<button data-export disabled>Save ground truth</button>')
         attributes = 'autoplay controls aria-label="Recording preview"'
     else:
         attributes = 'autoplay aria-label="Live camera"'
@@ -38,10 +37,8 @@ def camera_preview(functions, *, replay=False):
                     '<button data-start>Start camera</button><button data-stop disabled>Stop camera</button>')
     template = template.replace("{{source-attributes}}", attributes).replace("<!--source-controls-->", controls)
     scripts = ("station.js", "snap.js", "replay.js" if replay else "camera.js")
-    for key, values in (("categories", CATEGORIES), ("brands", BRANDS), ("sizes", SIZES)):
+    for key, values in (("categories", CATEGORIES), ("brands", BRANDS), ("sizes", SIZES), ("colors", COLORS)):
         template = template.replace(f"<!--{key}-->", options(values))
-    template = template.replace("<!--colors-->", "".join(
-        f'<label><input type="checkbox" value="{color}"> {color}</label>' for color in COLORS))
     return gr.HTML(value=template,
                    css_template=(base / "station.css").read_text(),
                    js_on_load="\n".join((base / script).read_text() for script in scripts) + "\nloadItem();",

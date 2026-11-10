@@ -5,7 +5,9 @@ const category = find('[data-category]');
 const brand = find('[data-brand]');
 const size = find('[data-size]');
 const colors = [...element.querySelectorAll('[data-colors] input')];
-const exportButton = find('[data-export]');
+const clipList = find('[data-clips]');
+let active = null;
+let publicationPending = false;
 const confirm = find('[data-confirm]');
 const freeze = find('[data-freeze]');
 const message = find('[data-message]');
@@ -21,13 +23,16 @@ let saving = false;
 let frozen = false;
 
 function palette() {
-    return colors.filter(color => color.checked).map(color => color.value);
+    const values = colors.map(color => color.value.trim()).filter(Boolean);
+    return values.filter((value, index) =>
+        values.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index);
 }
 function refresh() {
+    const locked = saving || publicationPending;
     const count = Object.keys(photos).length;
     for (const slot of slots) {
         const key = slot.dataset.position;
-        slot.disabled = saving || frozen;
+        slot.disabled = locked || frozen;
         slot.setAttribute('aria-pressed', String(key === selected));
         const img = slot.querySelector('img');
         if (photos[key]) img.src = photos[key];
@@ -38,16 +43,15 @@ function refresh() {
     find('[data-target]').textContent = selected.toUpperCase();
     find('[data-count]').textContent = count + ' / ' + positions.length + ' photos';
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
-    snap.disabled = !ready || !sourceReady() || saving || frozen;
-    category.disabled = brand.disabled = size.disabled = saving;
-    const fullPalette = palette().length >= 2;
-    for (const color of colors) color.disabled = saving || (fullPalette && !color.checked);
+    snap.disabled = !ready || !sourceReady() || locked || frozen;
+    category.disabled = brand.disabled = size.disabled = locked;
+    for (const color of colors) color.disabled = locked;
     confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value;
-    if (exportButton) exportButton.disabled = confirm.disabled;
+    confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
 function recordShot(url, timestamp) {
     photos[selected] = url;
-    if (exportButton) timestamps[selected] = timestamp;
+    if (clipList) timestamps[selected] = timestamp;
     frozen = true;
     freeze.src = url;
     freeze.hidden = false;
@@ -67,7 +71,6 @@ for (const slot of slots) slot.onclick = () => {
     refresh();
 };
 category.onchange = refresh;
-find('[data-colors]').onchange = refresh;
 
 function renderGallery(items) {
     const gallery = find('[data-gallery]');
@@ -115,7 +118,7 @@ async function loadItem() {
     refresh();
 }
 function rememberChoice(field, value) {
-    const list = field === 'brand' ? brand.list : size.list;
+    const list = {brand: brand.list, size: size.list, color: colors[0].list}[field];
     if (value && ![...list.options].some(option => option.value.toLowerCase() === value.toLowerCase())) {
         list.append(new Option(value));
     }
@@ -125,7 +128,7 @@ function resetDraft() {
     photos = {};
     timestamps = {};
     brand.value = size.value = category.value = '';
-    for (const color of colors) color.checked = false;
+    for (const color of colors) color.value = '';
 }
 function captureData() {
     return {id: item, session, photos, category: category.value, colors: palette(),
@@ -136,7 +139,18 @@ confirm.onclick = async () => {
     saving = true;
     refresh();
     try {
-        await server.confirm_item(captureData());
+        const data = captureData();
+        if (active) Object.assign(data, {folder: active.folder, name: active.name, timestamps});
+        const result = await server.confirm_item(data);
+        if (result?.ground_truth_pending) {
+            publicationPending = true;
+            saving = false;
+            message.textContent = 'Item saved. Retry ground truth once the dataset is writable.';
+            refresh();
+            return;
+        }
+        publicationPending = false;
+        if (active) markAnnotated(clipList.querySelector('[aria-current]'));
     } catch {
         message.textContent = 'Confirmation failed. Your photos are ready to retry.';
         saving = false;

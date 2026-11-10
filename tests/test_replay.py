@@ -18,8 +18,10 @@ class ReplayTests(unittest.TestCase):
                 directory.mkdir()
                 (directory / name).write_bytes(b"abcdefghij")
             (root / "dataset1" / "notes.txt").touch()
+            (root / "dataset1" / "ground_truth.json").write_text('{"take #1.MOV": {}}')
             listing = client.get("/replay").json()
             self.assertEqual([clip["name"] for clip in listing], ["take #1.MOV", "two.mp4"])
+            self.assertEqual([clip["annotated"] for clip in listing], [True, False])
             for clip in listing:
                 response = client.get(clip["url"], headers={"Range": "bytes=2-4"})
                 self.assertEqual(response.status_code, 206)

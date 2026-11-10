@@ -1,6 +1,7 @@
 import asyncio
 import base64
 from io import BytesIO
+import json
 import os
 import tempfile
 import unittest
@@ -48,3 +49,36 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(station.open_item(draft)["number"], opened["number"] + 1)
             station.confirm_item(draft)
             self.assertEqual(storage.list_session("pilot")[0]["id"], draft["id"])
+
+    def test_replay_confirm_retries_and_replaces_ground_truth(self):
+        with tempfile.TemporaryDirectory() as root:
+            storage = ListingStorage(root)
+            folder = storage.root / "dataset1"
+            folder.mkdir()
+            (folder / "one.mov").touch()
+            with patch("gradio.queueing.safe_get_lock", side_effect=asyncio.Lock), \
+                 patch("gradio.utils.safe_get_lock", side_effect=asyncio.Lock), \
+                 patch("gradio.utils.safe_get_stop_event", side_effect=asyncio.Event):
+                app = create_app(storage, replay=True)
+            self.addCleanup(app.close)
+            station = next(block for block in app.blocks.values() if hasattr(block, "confirm_item"))
+            frame = BytesIO()
+            Image.new("RGB", (4, 4), "red").save(frame, format="PNG")
+            draft = dict(id=str(uuid4()), session="pilot", category="dress", colors=["ochre", "blue"],
+                         photos=dict.fromkeys(POSITIONS, "data:image/png;base64," +
+                                              base64.b64encode(frame.getvalue()).decode()),
+                         folder="dataset1", name="one.mov", timestamps=dict.fromkeys(POSITIONS, 1))
+            with patch("ground_truth.export_recording", side_effect=OSError("disk full")):
+                self.assertTrue(station.confirm_item(draft)["ground_truth_pending"])
+            self.assertEqual(ListingStorage(root).pending_exports(), [("dataset1", "one.mov")])
+            station.confirm_item(draft)
+            manifest = folder / "ground_truth.json"
+            self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"],
+                             ["ochre", "blue"])
+            self.assertIn(("color", "ochre"), storage.choices())
+            self.assertEqual(storage.pending_exports(), [])
+            self.assertEqual(len(storage.list_session("pilot")), 1)
+            redo = dict(draft, id=str(uuid4()), colors=["teal"])
+            station.confirm_item(redo)
+            station.confirm_item(draft)
+            self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"], ["teal"])

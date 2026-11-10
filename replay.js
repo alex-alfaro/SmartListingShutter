@@ -1,11 +1,9 @@
-const clipList = find('[data-clips]');
-let active = null;
 function sourceReady() {
     return !!active && video.currentSrc === video.src && !video.error &&
         !video.seeking && video.readyState >= 2;
 }
 function selectClip(file, button) {
-    if (active === file || saving || frozen) return;
+    if (active === file || saving || publicationPending || frozen) return;
     const pending = Object.keys(photos).length || category.value || brand.value || size.value || palette().length;
     if (pending && !window.confirm('Discard this unfinished item and switch recordings?')) return;
     resetDraft();
@@ -24,23 +22,12 @@ function selectClip(file, button) {
     });
     refresh();
 }
-exportButton.onclick = async () => {
-    if (exportButton.disabled || !active) return;
-    saving = true;
-    refresh();
-    try {
-        const data = captureData();
-        const path = await server.save_ground_truth({...data, folder: active.folder, name: active.name, timestamps});
-        rememberChoice('brand', data.brand);
-        rememberChoice('size', data.size);
-        message.textContent = 'Ground truth saved to ' + path + '.';
-    } catch {
-        message.textContent = 'Ground truth could not be saved. Your captures are ready to retry.';
-    } finally {
-        saving = false;
-        refresh();
-    }
-};
+function markAnnotated(button) {
+    if (button.querySelector('small')) return;
+    const label = document.createElement('small');
+    label.textContent = '✓ Ground truth saved';
+    button.append(label);
+}
 for (const event of ['loadeddata', 'seeked', 'seeking', 'canplay', 'error']) {
     video.addEventListener(event, () => {
         if (video.error) status.textContent = 'Cannot play this recording. Choose another file or check its codec.';
@@ -62,6 +49,7 @@ async function loadClips() {
             const button = document.createElement('button');
             button.textContent = file.name;
             button.title = file.folder + '/' + file.name;
+            if (file.annotated) markAnnotated(button);
             button.onclick = () => selectClip(file, button);
             return button;
         });
