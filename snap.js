@@ -10,6 +10,7 @@ snap.addEventListener('click', () => {
         status.textContent = 'Use a source resolution of at most 4 megapixels.';
         return;
     }
+    const timestamp = video.currentTime;
     canvas.getContext('2d').drawImage(video, 0, 0);
-    recordShot(canvas.toDataURL('image/png'));
+    recordShot(canvas.toDataURL('image/png'), timestamp);
 });

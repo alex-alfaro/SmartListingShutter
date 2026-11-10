@@ -60,6 +60,12 @@ def confirm(review, session_id, storage):
 # Insertion order drives the capture sequence and the gallery.
 POSITIONS = {
     "front": ("Front", "Lay flat, neckline up"),
-    "back": ("Back", "Turn the garment over"),
     "label": ("Label", "Fill the frame with the label"),
+    "back": ("Back", "Turn the garment over"),
 }
+
+BRANDS = ("C&A", "H&M", "Lupilu", "Name It", "Next", "s.Oliver", "Steiff",
+          "Sterntaler", "Topomini", "Topolino", "Zara Kids")
+SIZES = tuple(str(cm) for cm in range(44, 177, 6))
+COLORS = ("black", "white", "grey", "beige", "brown", "red", "orange", "yellow",
+          "green", "blue", "navy", "purple", "pink", "multicolor")

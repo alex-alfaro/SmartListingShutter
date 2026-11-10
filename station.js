@@ -2,7 +2,10 @@ const find = selector => element.querySelector(selector);
 const slots = [...element.querySelectorAll('[data-position]')];
 const positions = slots.map(slot => slot.dataset.position);
 const category = find('[data-category]');
-const colors = find('[data-colors]');
+const brand = find('[data-brand]');
+const size = find('[data-size]');
+const colors = [...element.querySelectorAll('[data-colors] input')];
+const exportButton = find('[data-export]');
 const confirm = find('[data-confirm]');
 const freeze = find('[data-freeze]');
 const message = find('[data-message]');
@@ -10,14 +13,15 @@ let session = sessionStorage.getItem('sls-session') || crypto.randomUUID();
 sessionStorage.setItem('sls-session', session);
 let item = crypto.randomUUID();
 let selected = positions[0];
-// Keep pending frames in the tab. Only Confirm sends them to storage.
+// Pending frames stay in the tab until the operator saves them.
 let photos = {};
+let timestamps = {};
 let ready = false;
 let saving = false;
 let frozen = false;
 
 function palette() {
-    return colors.value.split(',').map(color => color.trim()).filter(Boolean);
+    return colors.filter(color => color.checked).map(color => color.value);
 }
 function refresh() {
     const count = Object.keys(photos).length;
@@ -35,13 +39,15 @@ function refresh() {
     find('[data-count]').textContent = count + ' / ' + positions.length + ' photos';
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
     snap.disabled = !ready || !sourceReady() || saving || frozen;
-    category.disabled = colors.disabled = saving;
-    colors.setCustomValidity(palette().length > 2 ? 'Enter up to two colors.' : '');
-    confirm.disabled = !ready || saving || frozen || count !== positions.length ||
-        !category.value || !colors.validity.valid;
+    category.disabled = brand.disabled = size.disabled = saving;
+    const fullPalette = palette().length >= 2;
+    for (const color of colors) color.disabled = saving || (fullPalette && !color.checked);
+    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value;
+    if (exportButton) exportButton.disabled = confirm.disabled;
 }
-function recordShot(url) {
+function recordShot(url, timestamp) {
     photos[selected] = url;
+    if (exportButton) timestamps[selected] = timestamp;
     frozen = true;
     freeze.src = url;
     freeze.hidden = false;
@@ -61,7 +67,7 @@ for (const slot of slots) slot.onclick = () => {
     refresh();
 };
 category.onchange = refresh;
-colors.oninput = refresh;
+find('[data-colors]').onchange = refresh;
 
 function renderGallery(items) {
     const gallery = find('[data-gallery]');
@@ -83,7 +89,7 @@ function renderGallery(items) {
         }
         const pills = document.createElement('div');
         pills.className = 'pills';
-        for (const value of [row.category, ...row.colors]) {
+        for (const value of [row.category, row.brand, row.size, ...row.colors].filter(Boolean)) {
             const pill = document.createElement('span');
             pill.textContent = value;
             pills.append(pill);
@@ -101,18 +107,36 @@ async function loadItem() {
         find('[data-number]').textContent = result.number;
         find('[data-session]').textContent = 'Session ' + result.session;
         renderGallery(result.gallery);
+        for (const [field, value] of result.choices) rememberChoice(field, value);
         ready = true;
     } catch {
         message.textContent = 'Could not open the item. Reload to reconnect.';
     }
     refresh();
 }
+function rememberChoice(field, value) {
+    const list = field === 'brand' ? brand.list : size.list;
+    if (value && ![...list.options].some(option => option.value.toLowerCase() === value.toLowerCase())) {
+        list.append(new Option(value));
+    }
+}
+function resetDraft() {
+    selected = positions[0];
+    photos = {};
+    timestamps = {};
+    brand.value = size.value = category.value = '';
+    for (const color of colors) color.checked = false;
+}
+function captureData() {
+    return {id: item, session, photos, category: category.value, colors: palette(),
+        brand: brand.value.trim(), size: size.value.trim()};
+}
 confirm.onclick = async () => {
     if (confirm.disabled) return;
     saving = true;
     refresh();
     try {
-        await server.confirm_item({id: item, session, photos, category: category.value, colors: palette()});
+        await server.confirm_item(captureData());
     } catch {
         message.textContent = 'Confirmation failed. Your photos are ready to retry.';
         saving = false;
@@ -121,9 +145,7 @@ confirm.onclick = async () => {
     }
     message.textContent = 'Item ' + find('[data-number]').textContent + ' confirmed.';
     item = crypto.randomUUID();
-    selected = positions[0];
-    photos = {};
-    category.value = colors.value = '';
+    resetDraft();
     saving = false;
     find('[data-number]').textContent = '…';
     await loadItem();

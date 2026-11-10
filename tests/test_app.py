@@ -33,9 +33,12 @@ class PilotTests(unittest.TestCase):
                 buffer = BytesIO()
                 Image.new("RGB", (8, 8), color).save(buffer, format="PNG")
                 draft["photos"][key] = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+            draft.update(brand="Testmarke", size="98/104")
             station.confirm_item(draft)
             station.confirm_item(draft)
             rows = ListingStorage(root).list_session("pilot")
+            self.assertEqual((rows[0]["brand"], rows[0]["size"]), ("Testmarke", "98/104"))
+            self.assertIn(("brand", "Testmarke"), storage.choices())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["number"], opened["number"])
             for key, color in zip(POSITIONS, ["red", "green", "blue"]):

@@ -33,6 +33,12 @@ class ListingStorage:
             db.execute("""CREATE TABLE IF NOT EXISTS item_photos (
                 id TEXT NOT NULL, position TEXT NOT NULL, filename TEXT NOT NULL,
                 PRIMARY KEY(id, position))""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(listings)")}
+            for column in ("brand", "size"):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE listings ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            db.execute("""CREATE TABLE IF NOT EXISTS choices (
+                field TEXT, value TEXT COLLATE NOCASE, PRIMARY KEY(field, value))""")
             managed = {row[0] for row in db.execute("SELECT front_image_path FROM listings")}
             managed.update(row[0] for row in db.execute("SELECT filename FROM item_photos"))
             for path in self.images.glob("*.png"):
@@ -69,15 +75,15 @@ class ListingStorage:
                 raise ValueError("Item belongs to another session.")
             return row[0]
 
-    def save_item(self, listing_id, session_id, category, colors, photos):
+    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size=""):
         if set(photos) != set(POSITIONS):
             raise ValueError("Capture every position before confirming.")
         validate_review(category, colors)
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, category, colors, photos, {})
+        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size)
 
-    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions):
+    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size=""):
         db = self._connect()
         written = []
         try:
@@ -99,11 +105,14 @@ class ListingStorage:
                 db.execute("INSERT INTO item_photos VALUES (?,?,?)",
                            (listing_id, position, path.name))
             now = datetime.now(timezone.utc).isoformat()
-            db.execute("INSERT INTO listings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            db.execute("""INSERT INTO listings (id, session_id, status, category, colors,
+                       front_image_path, created_at, updated_at, suggestions, brand, size)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (
                 listing_id, session_id, "confirmed", category,
                 json.dumps(colors), f"{listing_id}.png", now, now,
-                json.dumps(suggestions),
+                json.dumps(suggestions), brand, size,
             ))
+            self._add_choices(db, brand, size)
             db.commit()
             return listing_id
         except Exception:
@@ -117,6 +126,19 @@ class ListingStorage:
             raise
         finally:
             db.close()
+
+    @staticmethod
+    def _add_choices(db, brand, size):
+        db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
+                       [(field, value) for field, value in (("brand", brand), ("size", size)) if value])
+
+    def remember_choices(self, brand, size):
+        with closing(self._connect()) as db, db:
+            self._add_choices(db, brand, size)
+
+    def choices(self):
+        with closing(self._connect()) as db:
+            return list(db.execute("SELECT field, value FROM choices ORDER BY value"))
 
     def list_session(self, session_id):
         with closing(self._connect()) as db:

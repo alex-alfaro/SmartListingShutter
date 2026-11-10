@@ -10,3 +10,14 @@
 .station [data-camera-name]{border-radius:999px;background:#e2f3ea;color:#15594e;padding:4px 12px;font-size:13px;font-weight:650;cursor:help}
 .camera-info pre{display:none;position:absolute;bottom:100%;left:0;z-index:5;margin:0;width:min(360px,75vw);max-height:40vh;overflow:auto;padding:14px;border-radius:10px;background:#173b38;color:white;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui,sans-serif}
 .camera-info:hover pre,.camera-info:focus-within pre{display:block}
+
+.station:has(.recordings){--rail:clamp(112px,20vw,265px);margin-left:var(--rail)}
+.recordings{position:fixed;inset:0 auto 0 0;width:var(--rail);box-sizing:border-box;z-index:8;display:flex;flex-direction:column;background:#f4f5ef;border-right:1px solid #b6c7c1;padding:12px 8px}
+.recordings h2{padding:4px 6px 12px}.recordings [data-clips]{overflow-y:auto;min-height:0}
+.station .recordings button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;font-size:13px;border:0;border-radius:5px;padding:9px;background:transparent}
+.station .recordings button[aria-current]{background:#d6ece3;font-weight:700}
+.metadata fieldset{min-width:0;border:1px solid #b6c7c1;border-radius:9px;padding:6px 12px}
+.metadata fieldset label{display:inline-flex;align-items:center;gap:4px;margin:3px 8px 3px 0;font-size:14px;font-weight:400}
+.metadata fieldset input{margin:0}
+@media(max-width:900px){.station:has(.recordings) .workspace{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.station:has(.recordings){padding:8px}.station:has(.recordings) .slots{grid-template-columns:minmax(0,1fr)}.metadata input{max-width:100%;box-sizing:border-box}}
