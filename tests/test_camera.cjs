@@ -2,11 +2,13 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const code = fs.readFileSync(require('node:path').join(__dirname, '../camera.js'), 'utf8');
+const code = ['snap.js', 'camera.js'].map(file =>
+    fs.readFileSync(require('node:path').join(__dirname, '..', file), 'utf8')).join('\n');
+
 
 function setup(getUserMedia, play = async () => {}, enumerateDevices) {
     const control = () => ({disabled: false, listeners: {}, addEventListener(n, f) {this.listeners[n] = f;}});
-    const start = control(), stop = control(), status = {}, video = {play};
+    const start = {...control(), click() {}}, stop = control(), status = {}, video = {play};
     const snap = control();
     const info = control(), name = control(), specs = {};
     const select = {...control(), replaceChildren(...options) {this.options = options;}};

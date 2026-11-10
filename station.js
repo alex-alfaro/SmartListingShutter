@@ -2,7 +2,12 @@ const find = selector => element.querySelector(selector);
 const slots = [...element.querySelectorAll('[data-position]')];
 const positions = slots.map(slot => slot.dataset.position);
 const category = find('[data-category]');
-const colors = find('[data-colors]');
+const brand = find('[data-brand]');
+const size = find('[data-size]');
+const colors = [...element.querySelectorAll('[data-colors] input')];
+const clipList = find('[data-clips]');
+let active = null;
+let publicationPending = false;
 const confirm = find('[data-confirm]');
 const freeze = find('[data-freeze]');
 const message = find('[data-message]');
@@ -10,20 +15,24 @@ let session = sessionStorage.getItem('sls-session') || crypto.randomUUID();
 sessionStorage.setItem('sls-session', session);
 let item = crypto.randomUUID();
 let selected = positions[0];
-// Keep pending frames in the tab. Only Confirm sends them to storage.
+// Pending frames stay in the tab until the operator saves them.
 let photos = {};
+let timestamps = {};
 let ready = false;
 let saving = false;
 let frozen = false;
 
 function palette() {
-    return colors.value.split(',').map(color => color.trim()).filter(Boolean);
+    const values = colors.map(color => color.value.trim()).filter(Boolean);
+    return values.filter((value, index) =>
+        values.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index);
 }
 function refresh() {
+    const locked = saving || publicationPending;
     const count = Object.keys(photos).length;
     for (const slot of slots) {
         const key = slot.dataset.position;
-        slot.disabled = saving || frozen;
+        slot.disabled = locked || frozen;
         slot.setAttribute('aria-pressed', String(key === selected));
         const img = slot.querySelector('img');
         if (photos[key]) img.src = photos[key];
@@ -34,21 +43,22 @@ function refresh() {
     find('[data-target]').textContent = selected.toUpperCase();
     find('[data-count]').textContent = count + ' / ' + positions.length + ' photos';
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
-    snap.disabled = !ready || !stream || saving || frozen;
-    category.disabled = colors.disabled = saving;
-    colors.setCustomValidity(palette().length > 2 ? 'Enter up to two colors.' : '');
-    confirm.disabled = !ready || saving || frozen || count !== positions.length ||
-        !category.value || !colors.validity.valid;
+    snap.disabled = !ready || !sourceReady() || locked || frozen;
+    category.disabled = brand.disabled = size.disabled = locked;
+    for (const color of colors) color.disabled = locked;
+    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value;
+    confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
-function recordShot(url) {
+function recordShot(url, timestamp) {
     photos[selected] = url;
+    if (clipList) timestamps[selected] = timestamp;
     frozen = true;
     freeze.src = url;
     freeze.hidden = false;
     message.textContent = 'Captured ' + selected + '.';
     refresh();
     setTimeout(() => {
-        if (disposed) return;
+        if (!element.isConnected) return;
         freeze.hidden = true;
         freeze.removeAttribute('src');
         frozen = false;
@@ -61,7 +71,6 @@ for (const slot of slots) slot.onclick = () => {
     refresh();
 };
 category.onchange = refresh;
-colors.oninput = refresh;
 
 function renderGallery(items) {
     const gallery = find('[data-gallery]');
@@ -83,7 +92,7 @@ function renderGallery(items) {
         }
         const pills = document.createElement('div');
         pills.className = 'pills';
-        for (const value of [row.category, ...row.colors]) {
+        for (const value of [row.category, row.brand, row.size, ...row.colors].filter(Boolean)) {
             const pill = document.createElement('span');
             pill.textContent = value;
             pills.append(pill);
@@ -101,18 +110,48 @@ async function loadItem() {
         find('[data-number]').textContent = result.number;
         find('[data-session]').textContent = 'Session ' + result.session;
         renderGallery(result.gallery);
+        for (const [field, value] of result.choices) rememberChoice(field, value);
+        if (clipList && !active) await loadClips(result.version);
         ready = true;
     } catch {
         message.textContent = 'Could not open the item. Reload to reconnect.';
     }
     refresh();
 }
+function rememberChoice(field, value) {
+    const list = {brand: brand.list, size: size.list, color: colors[0].list}[field];
+    if (value && ![...list.options].some(option => option.value.toLowerCase() === value.toLowerCase())) {
+        list.append(new Option(value));
+    }
+}
+function resetDraft() {
+    selected = positions[0];
+    photos = {};
+    timestamps = {};
+    brand.value = size.value = category.value = '';
+    for (const color of colors) color.value = '';
+}
+function captureData() {
+    return {id: item, session, photos, category: category.value, colors: palette(),
+        brand: brand.value.trim(), size: size.value.trim()};
+}
 confirm.onclick = async () => {
     if (confirm.disabled) return;
     saving = true;
     refresh();
     try {
-        await server.confirm_item({id: item, session, photos, category: category.value, colors: palette()});
+        const data = captureData();
+        if (active) Object.assign(data, {folder: active.folder, name: active.name, timestamps});
+        const result = await server.confirm_item(data);
+        if (result?.ground_truth_pending) {
+            publicationPending = true;
+            saving = false;
+            message.textContent = 'Item saved. Retry ground truth once the dataset is writable.';
+            refresh();
+            return;
+        }
+        publicationPending = false;
+        if (active) markAnnotated(clipList.querySelector('[aria-current]'));
     } catch {
         message.textContent = 'Confirmation failed. Your photos are ready to retry.';
         saving = false;
@@ -121,9 +160,7 @@ confirm.onclick = async () => {
     }
     message.textContent = 'Item ' + find('[data-number]').textContent + ' confirmed.';
     item = crypto.randomUUID();
-    selected = positions[0];
-    photos = {};
-    category.value = colors.value = '';
+    resetDraft();
     saving = false;
     find('[data-number]').textContent = '…';
     await loadItem();

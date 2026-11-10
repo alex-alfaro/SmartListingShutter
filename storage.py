@@ -33,6 +33,28 @@ class ListingStorage:
             db.execute("""CREATE TABLE IF NOT EXISTS item_photos (
                 id TEXT NOT NULL, position TEXT NOT NULL, filename TEXT NOT NULL,
                 PRIMARY KEY(id, position))""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(listings)")}
+            for column in ("brand", "size"):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE listings ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            db.execute("""CREATE TABLE IF NOT EXISTS choices (
+                field TEXT, value TEXT COLLATE NOCASE, PRIMARY KEY(field, value))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS capture_sessions (
+                number INTEGER PRIMARY KEY, session_id TEXT UNIQUE NOT NULL, started_at TEXT NOT NULL)""")
+            # Old listings have confirmation times, but no session-open timestamp.
+            db.execute("""INSERT OR IGNORE INTO capture_sessions(session_id, started_at)
+                          SELECT session_id, MIN(created_at) FROM listings GROUP BY session_id""")
+            old_queue = {row[1] for row in db.execute("PRAGMA table_info(pending_ground_truth)")}
+            if old_queue and "session_id" not in old_queue:
+                db.execute("ALTER TABLE pending_ground_truth RENAME TO old_pending_ground_truth")
+            db.execute("""CREATE TABLE IF NOT EXISTS pending_ground_truth (
+                id TEXT PRIMARY KEY, session_id TEXT NOT NULL, folder TEXT, name TEXT, timestamps TEXT,
+                UNIQUE(session_id, folder, name))""")
+            if old_queue and "session_id" not in old_queue:
+                db.execute("""INSERT INTO pending_ground_truth
+                              SELECT id, session_id, folder, name, timestamps
+                              FROM old_pending_ground_truth JOIN listings USING(id)""")
+                db.execute("DROP TABLE old_pending_ground_truth")
             managed = {row[0] for row in db.execute("SELECT front_image_path FROM listings")}
             managed.update(row[0] for row in db.execute("SELECT filename FROM item_photos"))
             for path in self.images.glob("*.png"):
@@ -60,6 +82,8 @@ class ListingStorage:
         listing_id = str(UUID(listing_id))
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT OR IGNORE INTO capture_sessions(session_id, started_at) VALUES (?, ?)",
+                       (session_id, datetime.now(timezone.utc).isoformat()))
             db.execute("""INSERT INTO item_numbers(id,session_id) SELECT ?,?
                           WHERE NOT EXISTS (SELECT 1 FROM item_numbers WHERE id=?)""",
                        (listing_id, session_id, listing_id))
@@ -69,15 +93,22 @@ class ListingStorage:
                 raise ValueError("Item belongs to another session.")
             return row[0]
 
-    def save_item(self, listing_id, session_id, category, colors, photos):
+    def session_version(self, session_id):
+        with closing(self._connect()) as db:
+            number, start = db.execute("SELECT number, started_at FROM capture_sessions WHERE session_id=?",
+                                       (session_id,)).fetchone()
+        timestamp = datetime.fromisoformat(start).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        return f"{timestamp}_{number}"
+
+    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size="", recording=None):
         if set(photos) != set(POSITIONS):
             raise ValueError("Capture every position before confirming.")
         validate_review(category, colors)
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, category, colors, photos, {})
+        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size, recording)
 
-    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions):
+    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None):
         db = self._connect()
         written = []
         try:
@@ -99,11 +130,20 @@ class ListingStorage:
                 db.execute("INSERT INTO item_photos VALUES (?,?,?)",
                            (listing_id, position, path.name))
             now = datetime.now(timezone.utc).isoformat()
-            db.execute("INSERT INTO listings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            db.execute("""INSERT INTO listings (id, session_id, status, category, colors,
+                       front_image_path, created_at, updated_at, suggestions, brand, size)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (
                 listing_id, session_id, "confirmed", category,
                 json.dumps(colors), f"{listing_id}.png", now, now,
-                json.dumps(suggestions),
+                json.dumps(suggestions), brand, size,
             ))
+            choices = [("brand", brand), ("size", size)] + [("color", color) for color in colors]
+            db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
+                           [(field, value) for field, value in choices if value])
+            if recording:
+                folder, name, timestamps = recording
+                db.execute("INSERT OR REPLACE INTO pending_ground_truth VALUES (?, ?, ?, ?, ?)",
+                           (listing_id, session_id, folder, name, json.dumps(timestamps)))
             db.commit()
             return listing_id
         except Exception:
@@ -117,6 +157,34 @@ class ListingStorage:
             raise
         finally:
             db.close()
+
+    def pending_exports(self):
+        with closing(self._connect()) as db:
+            return list(db.execute("SELECT session_id, folder, name FROM pending_ground_truth"))
+
+    def publish_ground_truth(self, session_id, folder, name):
+        from ground_truth import export_recording
+
+        # Serialize publication with newer confirmations for the same recording.
+        # Keep the job on disk until the manifest has been atomically replaced.
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT id, timestamps, category, colors, brand, size
+                                FROM pending_ground_truth JOIN listings USING(id)
+                                WHERE pending_ground_truth.session_id=? AND folder=? AND name=?""",
+                             (session_id, folder, name)).fetchone()
+            if row:
+                listing_id, times, shape, colors, brand, size = row
+                photos = {pos: self.images / filename for pos, filename in db.execute(
+                    "SELECT position, filename FROM item_photos WHERE id=?", (listing_id,))}
+                export_recording(self.root, folder, name, photos, json.loads(times),
+                                 dict(shape=shape, colors=json.loads(colors), brand=brand, size=size),
+                                 self.session_version(session_id))
+                db.execute("DELETE FROM pending_ground_truth WHERE id=?", (listing_id,))
+
+    def choices(self):
+        with closing(self._connect()) as db:
+            return list(db.execute("SELECT field, value FROM choices ORDER BY value"))
 
     def list_session(self, session_id):
         with closing(self._connect()) as db:

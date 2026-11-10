@@ -84,3 +84,16 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 confirm(review, session, self.storage)
         self.assertEqual(list(self.storage.images.iterdir()), [])
+
+    def test_pre_versioning_pending_export_uses_original_session(self):
+        identifier = confirm(self.review, "original", self.storage)
+        with closing(sqlite3.connect(self.storage.database)) as db, db:
+            db.execute("DROP TABLE capture_sessions")
+            db.execute("DROP TABLE pending_ground_truth")
+            db.execute("""CREATE TABLE pending_ground_truth (id TEXT PRIMARY KEY, folder TEXT,
+                          name TEXT, timestamps TEXT, UNIQUE(folder, name))""")
+            db.execute("INSERT INTO pending_ground_truth VALUES (?, 'videos', 'old.mp4', '{}')", (identifier,))
+            db.execute("UPDATE listings SET created_at='2026-11-01T09:30:00+00:00'")
+        upgraded = ListingStorage(self.temp.name)
+        self.assertEqual(upgraded.pending_exports(), [("original", "videos", "old.mp4")])
+        self.assertRegex(upgraded.session_version("original"), r"^20261101T093000\.000000Z_\d+$")

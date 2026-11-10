@@ -24,8 +24,8 @@ With two or more cameras connected, choose a device from the Camera dropdown bes
 On startup and camera switch, the studio requests native video up to 2560 × 1440 within the pilot capture limit. Snap saves the negotiated frame dimensions as PNG. Check width and height under Current settings in the camera pill. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
 
 1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
-2. Capture the back and label. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
-3. Choose the category and optionally enter up to two comma-separated colors. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
+2. Capture the label, then the back. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
+3. Choose the shape, select or type up to two colors, and select or type a brand and size. Saved color, brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
 4. Review confirmed items below the camera, newest first. Existing single-photo listings show their saved front.
 
 Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
@@ -33,3 +33,15 @@ Pending photos are held in the browser until confirmation. Reloading discards th
 Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
 Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, negotiated dimensions against a saved PNG, switching between connected cameras, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.
+
+## Replay development recordings
+
+Set `SLS_DEV_MODE=1` before starting the app to use recordings without camera permission. In PowerShell run `$env:SLS_DEV_MODE = "1"` followed by `.\.venv\Scripts\python.exe app.py`. On macOS or Linux run `SLS_DEV_MODE=1 .venv/bin/python app.py`. Open the printed localhost address.
+
+Click a filename in the scrollable list fixed to the left edge. The selected recording starts playing automatically with audio muted. The studio reads MP4 and MOV files directly inside `dataset1/` and `videos/` under the configured data root. Reload to discover added files. Use the preview's play/pause and timeline controls to find a frame, then Snap or Retake at the recording's intrinsic resolution. Confirm saves the three PNGs as usual. Switching recordings prompts before discarding pending photos or metadata. Playback depends on the browser supporting the recording's codec. If Vivaldi reports that it cannot play a dataset clip, enable graphics acceleration and relaunch the browser.
+
+After capturing all three positions and choosing a shape, click **Confirm item**. In development mode this also writes `ground_truth_<UTC-session-start>_<session-number>.json` beside the selected video and PNGs under `ground_truth_images/`. Each entry is keyed by the video filename and includes dataset-relative image paths and playback timestamps by position, plus shape, brand, size and colors. The recording list marks clips saved in the current session’s file. To replace one, capture the clip again and confirm. If the dataset write fails, the studio keeps the saved item and offers a retry. Restarting in development mode also retries pending writes.
+
+Open the studio in a fresh browser tab with a new session ID to start another version, or launch with a new `SLS_SESSION_ID`. Reloading the tab or reopening a saved session ID uses its original filename. The UTC timestamp is assigned when the first item opens. For sessions created before versioning, the earliest recorded confirmation supplies the timestamp when available. Earlier unversioned exports remain available as `ground_truth.json`.
+
+Unset `SLS_DEV_MODE` and restart to return to live capture (the default).

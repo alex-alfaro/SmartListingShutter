@@ -6,14 +6,14 @@
 
 ## Current milestone — three-shot capture pilot
 
-The operator captures one numbered item as a set of front, back, and label photos. Opening the studio reserves an item number and requests the camera. The dominant upper preview is accompanied by a selectable position rail with placement guides and captured thumbnails.
+The operator captures one numbered item as a set of front, label, and back photos, in that order. Opening the studio reserves an item number and requests the camera. The dominant upper preview is accompanied by a selectable position rail with placement guides and captured thumbnails.
 
 - **FR-1 Camera.** Request video on load and allow switching among available cameras without clearing the draft. Show the active device name and expose browser-reported settings and capabilities on hover or focus. Support stop/reconnect and explain permission or device failures.
 - **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. All scene content is accepted; the pilot bypasses masks and inference. Technical format and size limits still apply.
-- **FR-4–5 Metadata and review.** Enter a category and zero to two colors. Enable confirmation when all configured positions and required metadata are present. Allow role selection and retakes until confirmation.
+- **FR-4–5 Metadata and review.** Choose a shape from the category dropdown and up to two suggested or free-text colors. Brand and size accept one suggested or free-text value each. Seed common German-market children’s brands and height-based sizes and retain new values on save. Enable confirmation when all configured positions and required metadata are present. Allow role selection and retakes until confirmation.
 - **FR-6 Persistence.** Save all photos and metadata atomically on explicit confirmation, then start the next numbered item. Show a read-only session gallery newest first, with the front as the main image, secondary shots, and metadata pills. Preserve historical front-only listings.
 - **FR-7 Extension.** Position definitions drive selection, completion, storage and gallery presentation. Future model integration operates on snapped frames.
-- **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Only confirmed photos are persisted. Do not log image contents or use them for training. Development evaluation may retain separately recorded source MP4s as described below.
+- **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Persist photos on confirmation. Do not log image contents or use them for training. Development evaluation may retain separately recorded source recordings as described below.
 
 Current pilot acceptance covers automatic camera startup, numbering before capture, independent retakes, shutter feedback, manual metadata, complete-set confirmation, save recovery and newest-first gallery display. Editing confirmed items is out of scope.
 
@@ -27,15 +27,17 @@ SQLite stores item numbers, confirmed listings and role-keyed photo filenames. C
 
 ## Approved development dataset workflow (A4-10)
 
-Record one continuous MP4 per garment across multiple children's clothing classes. Include placement, front, flip, back, label close-up and removal. Hold each intended view for a few seconds. Store the source clips locally under `./data/videos/` by default (`videos/` under the configured data root).
+Record one continuous MP4 or MOV per garment across multiple children's clothing classes. Include placement, front, flip, back, label close-up and removal. Hold each intended view for a few seconds. Store the source clips locally under `./data/videos/` or `./data/dataset1/` under the configured data root.
 
-The planned development switch defaults to off. When enabled, the application lists the folder's MP4 files by name and lets the operator select or switch the virtual camera source in the studio. Listing and serving dataset clips are available only in development mode. Use the existing manual Snap, Retake and Confirm workflow on the displayed frame to create the three-position PNG dataset.
+The development switch (`SLS_DEV_MODE=1`) defaults to off. In development, keep a scrollable filename list fixed to the left viewport edge, autoplay each selected recording muted, and provide native play/pause and seek controls without requesting a camera. Switching recordings requires confirmation to discard an unfinished draft. Listing and serving dataset clips are available only in development mode. Use the existing manual Snap, Retake and Confirm workflow on the displayed frame to create the three-position PNG dataset.
+
+In development mode every item confirmation also writes a per-session `ground_truth_<UTC-session-start>_<session-number>.json` in the dataset folder keyed by source filename, containing metadata, relative image paths and timestamps for front, label and back. Use the session start recorded at first item reservation across reloads, resumed sessions and publication retries. Mark recordings with entries in the current session’s manifest in the list and allow recapturing them. Reconfirming updates that recording and preserves other entries.
 
 Associate each accepted still with its garment, source file, playback timestamp and position. Keep each garment's clips and stills together when splitting the dataset. For label shots, the target includes the attached label and all visible garment fabric. Exclude fingers and visible background, including through neck openings. Check that text readable in the source remains readable in the cutout. Retain source clips and annotate acceptable capture windows on held-out footage for later auto-Snap validation.
 
 ## Subsequent inference milestone
 
-Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, use the first detection, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Label text recognition, brand, size and shop integration require separate scope decisions.
+Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, use the first detection, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Automatic label text recognition, brand and size inference, and shop integration require separate scope decisions.
 
 ### Model-enabled acceptance criteria
 

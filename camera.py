@@ -1,6 +1,7 @@
 """Camera preview and bounded decoding of explicitly snapped images."""
 
 import base64
+from html import escape
 from io import BytesIO
 
 from PIL import Image
@@ -10,22 +11,37 @@ from pathlib import Path
 import gradio as gr
 
 
-from workflow import POSITIONS, CATEGORIES
+from workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
 
 
-def camera_preview(functions):
+def camera_preview(functions, *, replay=False):
     base = Path(__file__).parent
     slots = "".join(
         f'<button class="slot" data-position="{key}" aria-pressed="false">'
         f'<span class="guide {key}" aria-hidden="true"></span><img hidden alt="{label} photo">'
         f'<span><strong>{label}</strong><small>{guide}</small></span></button>'
         for key, (label, guide) in POSITIONS.items())
-    options = "".join(f"<option>{value}</option>" for value in CATEGORIES)
+
+    def options(values):
+        return "".join(f"<option>{escape(value)}</option>" for value in values)
+
     template = (base / "station.html").read_text().replace("<!--slots-->", slots)
-    # Both scripts share the component scope. Start only after their handlers are installed.
-    return gr.HTML(value=template.replace("<!--categories-->", options),
+    if replay:
+        controls = ""
+        template = template.replace("<!--recordings-->", '<nav class="recordings" aria-label="Recordings">'
+                                    '<h2>Recordings</h2><div data-clips></div></nav>')
+        attributes = 'autoplay controls aria-label="Recording preview"'
+    else:
+        attributes = 'autoplay aria-label="Live camera"'
+        controls = ('<label data-camera-picker hidden>Camera <select data-camera-select></select></label>'
+                    '<button data-start>Start camera</button><button data-stop disabled>Stop camera</button>')
+    template = template.replace("{{source-attributes}}", attributes).replace("<!--source-controls-->", controls)
+    scripts = ("station.js", "snap.js", "replay.js" if replay else "camera.js")
+    for key, values in (("categories", CATEGORIES), ("brands", BRANDS), ("sizes", SIZES), ("colors", COLORS)):
+        template = template.replace(f"<!--{key}-->", options(values))
+    return gr.HTML(value=template,
                    css_template=(base / "station.css").read_text(),
-                   js_on_load=(base / "station.js").read_text() + "\n" + (base / "camera.js").read_text() + "\nstart.click(); loadItem();",
+                   js_on_load="\n".join((base / script).read_text() for script in scripts) + "\nloadItem();",
                    server_functions=functions, apply_default_css=False)
 
 
