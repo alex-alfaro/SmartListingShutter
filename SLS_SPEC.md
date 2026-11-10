@@ -37,6 +37,8 @@ Associate each accepted still with its garment, source file, playback timestamp 
 
 ## Subsequent inference milestone
 
+A4-18 supplies a standalone CLI benchmark running natively on Windows. Select a session manifest and preserve its source PNGs. Record a reproducible tuning/held-out split grouped by recording under the one-recording-per-garment dataset convention. Pass only image pixels and capture position to adapters. Every candidate/image pair produces an aligned grayscale mask or an explicit failure in a separate run directory. A4-19 adds model adapters and a native-Windows smoke test for each candidate before full comparison. WSL is unavailable on the workstation. The product owner visually selects the pipeline in A4-20 before application integration.
+
 Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, use the first detection, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Automatic label text recognition, brand and size inference, and shop integration require separate scope decisions.
 
 ### Model-enabled acceptance criteria

@@ -45,3 +45,22 @@ After capturing all three positions and choosing a shape, click **Confirm item**
 Open the studio in a fresh browser tab with a new session ID to start another version, or launch with a new `SLS_SESSION_ID`. Reloading the tab or reopening a saved session ID uses its original filename. The UTC timestamp is assigned when the first item opens. For sessions created before versioning, the earliest recorded confirmation supplies the timestamp when available. Earlier unversioned exports remain available as `ground_truth.json`.
 
 Unset `SLS_DEV_MODE` and restart to return to live capture (the default).
+
+## Standalone mask benchmark
+
+Run the manifest-defined still-image benchmark directly on Windows using Python 3.12 and Pillow. A dedicated virtual environment keeps benchmark packages isolated. From the repository root run
+
+```powershell
+.\.venv\Scripts\python.exe -m venv .venv-benchmark
+.\.venv-benchmark\Scripts\python.exe -m pip install "Pillow>=11"
+$manifest = (Get-ChildItem data/dataset1/ground_truth_*.json | Select-Object -First 1).FullName
+.\.venv-benchmark\Scripts\python.exe benchmark.py --manifest $manifest --output data/benchmark-runs/smoke-01 --candidate diagnostic=benchmark:synthetic_mask
+```
+
+Select the intended session JSON explicitly when multiple manifests exist. The diagnostic adapter draws a synthetic rectangle to verify the runner. Actual model adapters and model-quality comparisons are tracked in A4-19. Native Windows execution is required on this workstation, which cannot install WSL.
+
+Add a trusted local Python adapter exposing `predict(image, position)` and supply `--candidate name=module:predict`. Repeat the flag to compare candidates in one run. The adapter receives a fresh RGB Pillow image with embedded metadata cleared and the position (`front`, `label`, or `back`). It returns an original-size Pillow `L` mask with foreground values above zero, or raises an exception describing the failure. Adapter modules must be importable from the benchmark environment. Initialize reusable model state inside the adapter and manage its GPU resources. Ground-truth attributes and source identifiers are available only in the runner's index and result records.
+
+The runner follows only referenced image paths. It records the manifest hash, image hashes, recording names, positions and timestamps. The default split assigns approximately 80% of recordings to tuning and the remainder to held-out evaluation, using seed 18. All views of one recording share a split. Use `--seed` and `--tuning-fraction` to change it. This assumes the dataset convention of one recording per garment. If a garment appears in multiple recordings, consolidate its grouping before evaluating it. Keep the recorded split fixed when tuning adapters.
+
+Each invocation requires a new output directory outside the dataset directory. It writes `index.json`, `run.json`, one aligned PNG mask per successful pair under the candidate name, and flushed per-pair records in `results.jsonl`. Missing images, adapter import errors, inference errors and invalid masks produce explicit failure records while other pairs continue. Exit codes are 0 for all pairs succeeding, 1 for completed runs containing failures, and 2 for setup errors. A process interruption leaves `run.json` marked `running` and preserves completed result lines. Retry into a new directory. The runner's elapsed time includes image loading and saving, so it provides an operational diagnostic timing. A4-19 adds controlled model latency measurements.
