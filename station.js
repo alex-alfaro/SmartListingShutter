@@ -34,7 +34,7 @@ function refresh() {
     find('[data-target]').textContent = selected.toUpperCase();
     find('[data-count]').textContent = count + ' / ' + positions.length + ' photos';
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
-    snap.disabled = !ready || !stream || saving || frozen;
+    snap.disabled = !ready || !sourceReady() || saving || frozen;
     category.disabled = colors.disabled = saving;
     colors.setCustomValidity(palette().length > 2 ? 'Enter up to two colors.' : '');
     confirm.disabled = !ready || saving || frozen || count !== positions.length ||
@@ -48,7 +48,7 @@ function recordShot(url) {
     message.textContent = 'Captured ' + selected + '.';
     refresh();
     setTimeout(() => {
-        if (disposed) return;
+        if (!element.isConnected) return;
         freeze.hidden = true;
         freeze.removeAttribute('src');
         frozen = false;

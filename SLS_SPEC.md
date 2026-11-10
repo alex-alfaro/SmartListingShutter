@@ -13,7 +13,7 @@ The operator captures one numbered item as a set of front, back, and label photo
 - **FR-4–5 Metadata and review.** Enter a category and zero to two colors. Enable confirmation when all configured positions and required metadata are present. Allow role selection and retakes until confirmation.
 - **FR-6 Persistence.** Save all photos and metadata atomically on explicit confirmation, then start the next numbered item. Show a read-only session gallery newest first, with the front as the main image, secondary shots, and metadata pills. Preserve historical front-only listings.
 - **FR-7 Extension.** Position definitions drive selection, completion, storage and gallery presentation. Future model integration operates on snapped frames.
-- **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Only confirmed photos are persisted. Do not log image contents or use them for training. Development evaluation may retain separately recorded source MP4s as described below.
+- **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Only confirmed photos are persisted. Do not log image contents or use them for training. Development evaluation may retain separately recorded source recordings as described below.
 
 Current pilot acceptance covers automatic camera startup, numbering before capture, independent retakes, shutter feedback, manual metadata, complete-set confirmation, save recovery and newest-first gallery display. Editing confirmed items is out of scope.
 
@@ -27,9 +27,9 @@ SQLite stores item numbers, confirmed listings and role-keyed photo filenames. C
 
 ## Approved development dataset workflow (A4-10)
 
-Record one continuous MP4 per garment across multiple children's clothing classes. Include placement, front, flip, back, label close-up and removal. Hold each intended view for a few seconds. Store the source clips locally under `./data/videos/` by default (`videos/` under the configured data root).
+Record one continuous MP4 or MOV per garment across multiple children's clothing classes. Include placement, front, flip, back, label close-up and removal. Hold each intended view for a few seconds. Store the source clips locally under `./data/videos/` or `./data/dataset1/` under the configured data root.
 
-The planned development switch defaults to off. When enabled, the application lists the folder's MP4 files by name and lets the operator select or switch the virtual camera source in the studio. Listing and serving dataset clips are available only in development mode. Use the existing manual Snap, Retake and Confirm workflow on the displayed frame to create the three-position PNG dataset.
+The development switch (`SLS_DEV_MODE=1`) defaults to off. In development, list MP4 and MOV recordings by filename and provide native play/pause and seek controls without requesting a camera. Switching recordings requires confirmation to discard an unfinished draft. Listing and serving dataset clips are available only in development mode. Use the existing manual Snap, Retake and Confirm workflow on the displayed frame to create the three-position PNG dataset.
 
 Associate each accepted still with its garment, source file, playback timestamp and position. Keep each garment's clips and stills together when splitting the dataset. For label shots, the target includes the attached label and all visible garment fabric. Exclude fingers and visible background, including through neck openings. Check that text readable in the source remains readable in the cutout. Retain source clips and annotate acceptable capture windows on held-out footage for later auto-Snap validation.
 

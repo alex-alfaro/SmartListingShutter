@@ -13,7 +13,7 @@ import gradio as gr
 from workflow import POSITIONS, CATEGORIES
 
 
-def camera_preview(functions):
+def camera_preview(functions, *, replay=False):
     base = Path(__file__).parent
     slots = "".join(
         f'<button class="slot" data-position="{key}" aria-pressed="false">'
@@ -22,10 +22,18 @@ def camera_preview(functions):
         for key, (label, guide) in POSITIONS.items())
     options = "".join(f"<option>{value}</option>" for value in CATEGORIES)
     template = (base / "station.html").read_text().replace("<!--slots-->", slots)
-    # Both scripts share the component scope. Start only after their handlers are installed.
+    if replay:
+        controls = '<label>Recording <select data-clip disabled></select></label>'
+        attributes = 'controls aria-label="Recording preview"'
+    else:
+        attributes = 'autoplay aria-label="Live camera"'
+        controls = ('<label data-camera-picker hidden>Camera <select data-camera-select></select></label>'
+                    '<button data-start>Start camera</button><button data-stop disabled>Stop camera</button>')
+    template = template.replace("{{source-attributes}}", attributes).replace("<!--source-controls-->", controls)
+    scripts = ("station.js", "snap.js", "replay.js" if replay else "camera.js")
     return gr.HTML(value=template.replace("<!--categories-->", options),
                    css_template=(base / "station.css").read_text(),
-                   js_on_load=(base / "station.js").read_text() + "\n" + (base / "camera.js").read_text() + "\nstart.click(); loadItem();",
+                   js_on_load="\n".join((base / script).read_text() for script in scripts) + "\nloadItem();",
                    server_functions=functions, apply_default_css=False)
 
 

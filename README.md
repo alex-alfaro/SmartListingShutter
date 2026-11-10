@@ -33,3 +33,11 @@ Pending photos are held in the browser until confirmation. Reloading discards th
 Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
 Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, negotiated dimensions against a saved PNG, switching between connected cameras, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.
+
+## Replay development recordings
+
+Set `SLS_DEV_MODE=1` before starting the app to use recordings without camera permission. In PowerShell run `$env:SLS_DEV_MODE = "1"` followed by `.\.venv\Scripts\python.exe app.py`. On macOS or Linux run `SLS_DEV_MODE=1 .venv/bin/python app.py`. Open the printed localhost address.
+
+Choose a recording from the filename list. The studio reads MP4 and MOV files directly inside `dataset1/` and `videos/` under the configured data root. Reload to discover added files. Use the preview's play/pause and timeline controls to find a frame, then Snap or Retake at the recording's intrinsic resolution. Confirm saves the three PNGs as usual. Switching recordings prompts before discarding pending photos or metadata. Playback depends on the browser supporting the recording's codec. If Vivaldi reports that it cannot play a dataset clip, enable graphics acceleration and relaunch the browser.
+
+Unset `SLS_DEV_MODE` and restart to return to live capture (the default).

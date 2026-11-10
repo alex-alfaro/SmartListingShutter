@@ -1,20 +1,8 @@
-const video = element.querySelector('video');
-const status = element.querySelector('[role="status"]');
 const start = element.querySelector('[data-start]');
 const stop = element.querySelector('[data-stop]');
-const snap = element.querySelector('[data-snap]');
-snap.addEventListener('click', () => {
-    if (!stream || snap.disabled || video.readyState < 2) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    if (canvas.width * canvas.height > 4000000) {
-        status.textContent = 'Use a camera resolution of at most 4 megapixels.';
-        return;
-    }
-    canvas.getContext('2d').drawImage(video, 0, 0);
-    recordShot(canvas.toDataURL('image/png'));
-});
+function sourceReady() {
+    return Boolean(stream);
+}
 let stream = null;
 const info = element.querySelector('[data-camera-info]');
 const cameraName = element.querySelector('[data-camera-name]');
@@ -147,3 +135,5 @@ const observer = new MutationObserver(() => {
     }
 });
 observer.observe(document.documentElement, {childList: true, subtree: true});
+
+start.click();

@@ -12,7 +12,7 @@ from storage import ListingStorage
 from workflow import POSITIONS
 
 
-def create_app(storage=None):
+def create_app(storage=None, *, replay=False):
     storage = storage or ListingStorage()
 
     def open_item(data):
@@ -34,10 +34,18 @@ def create_app(storage=None):
                                  data["category"], data["colors"], photos)
 
     with gr.Blocks(analytics_enabled=False, title="SmartListingShutter") as app:
-        camera_preview([open_item, confirm_item])
+        camera_preview([open_item, confirm_item], replay=replay)
     return app
 
 
 if __name__ == "__main__":
     storage = ListingStorage()
-    create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images)])
+    if os.environ.get("SLS_DEV_MODE") == "1":
+        import uvicorn
+        from replay import replay_routes
+
+        app = gr.mount_gradio_app(replay_routes(storage.root), create_app(storage, replay=True),
+                                  path="/", allowed_paths=[str(storage.images)])
+        uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("GRADIO_SERVER_PORT", 7860)))
+    else:
+        create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images)])
