@@ -68,11 +68,12 @@ class PilotTests(unittest.TestCase):
                          photos=dict.fromkeys(POSITIONS, "data:image/png;base64," +
                                               base64.b64encode(frame.getvalue()).decode()),
                          folder="dataset1", name="one.mov", timestamps=dict.fromkeys(POSITIONS, 1))
+            version = station.open_item(draft)["version"]
             with patch("ground_truth.export_recording", side_effect=OSError("disk full")):
                 self.assertTrue(station.confirm_item(draft)["ground_truth_pending"])
-            self.assertEqual(ListingStorage(root).pending_exports(), [("dataset1", "one.mov")])
+            self.assertEqual(ListingStorage(root).pending_exports(), [("pilot", "dataset1", "one.mov")])
             station.confirm_item(draft)
-            manifest = folder / "ground_truth.json"
+            manifest = folder / f"ground_truth_{version}.json"
             self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"],
                              ["ochre", "blue"])
             self.assertIn(("color", "ochre"), storage.choices())
@@ -82,3 +83,13 @@ class PilotTests(unittest.TestCase):
             station.confirm_item(redo)
             station.confirm_item(draft)
             self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"], ["teal"])
+
+            first_version = manifest.read_bytes()
+            second = dict(draft, session="second", id=str(uuid4()), colors=["red"])
+            second_version = station.open_item(second)["version"]
+            self.assertNotEqual(second_version, version)
+            station.confirm_item(second)
+            self.assertEqual(manifest.read_bytes(), first_version)
+            self.assertEqual(ListingStorage(root).session_version("pilot"), version)
+            second_manifest = folder / f"ground_truth_{second_version}.json"
+            self.assertEqual(json.loads(second_manifest.read_text())["one.mov"]["metadata"]["colors"], ["red"])

@@ -25,13 +25,14 @@ def create_app(storage=None, *, replay=False):
                                 brand=row["brand"], size=row["size"], colors=row["colors"], photos={
                                     key: "/gradio_api/file=" + quote(path)
                                     for key, path in row["photos"].items()}))
-        return dict(number=number, gallery=gallery, session=session, choices=storage.choices())
+        return dict(number=number, gallery=gallery, session=session, choices=storage.choices(),
+                    version=storage.session_version(session) if replay else None)
 
     if replay:
         from ground_truth import validate_recording
-        for folder, name in storage.pending_exports():
+        for session, folder, name in storage.pending_exports():
             try:
-                storage.publish_ground_truth(folder, name)
+                storage.publish_ground_truth(session, folder, name)
             except (OSError, ValueError) as error:
                 logging.warning("Ground truth still pending for %s/%s: %s", folder, name, error)
 
@@ -44,12 +45,13 @@ def create_app(storage=None, *, replay=False):
         if replay:
             recording = (data["folder"], data["name"], data["timestamps"])
             validate_recording(storage.root, *recording)
-        item = storage.save_item(data["id"], os.getenv("SLS_SESSION_ID") or data["session"],
+        session = os.getenv("SLS_SESSION_ID") or data["session"]
+        item = storage.save_item(data["id"], session,
                                  data["category"], data["colors"], photos,
                                  data.get("brand", "").strip(), data.get("size", "").strip(), recording)
         if replay:
             try:
-                storage.publish_ground_truth(data["folder"], data["name"])
+                storage.publish_ground_truth(session, data["folder"], data["name"])
             except (OSError, ValueError) as error:
                 logging.warning("Ground truth still pending for %s: %s", item, error)
                 return {"ground_truth_pending": True}

@@ -18,6 +18,7 @@ class GroundTruthTests(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.folder = self.root / "dataset1"
         self.folder.mkdir()
+        self.version = "20261110T090000.000000Z_1"
         self.names = ("clip #1.mov", "clip.mp4")
         for name in self.names:
             (self.folder / name).touch()
@@ -28,12 +29,12 @@ class GroundTruthTests(unittest.TestCase):
         self.metadata = dict(shape="dress", brand="Custom", size="98/104", colors=["red", "blue"])
 
     def export(self, name):
-        return export_recording(self.root, "dataset1", name, self.photos, self.times, self.metadata)
+        return export_recording(self.root, "dataset1", name, self.photos, self.times, self.metadata, self.version)
 
     def test_concurrent_exports_and_retake(self):
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(self.export, self.names))
-        manifest = self.folder / "ground_truth.json"
+        manifest = self.folder / f"ground_truth_{self.version}.json"
         before = json.loads(manifest.read_text())
         Image.new("RGB", (5, 3), "green").save(self.photos["label"])
         self.export(self.names[0])
@@ -50,7 +51,7 @@ class GroundTruthTests(unittest.TestCase):
 
     def test_failure_preserves_previous_export(self):
         self.export(self.names[0])
-        manifest = self.folder / "ground_truth.json"
+        manifest = self.folder / f"ground_truth_{self.version}.json"
         previous = manifest.read_bytes()
         with patch.object(Path, "write_bytes", side_effect=OSError("disk full")), self.assertRaises(OSError):
             self.export(self.names[0])

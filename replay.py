@@ -2,7 +2,7 @@
 import json
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 FOLDERS = ("dataset1", "videos")
@@ -15,13 +15,12 @@ def eligible(root, path):
             and path.is_file())
 
 
-def read_ground_truth(directory):
-    path = directory / "ground_truth.json"
+def read_ground_truth(path):
     if path.is_symlink():
         raise ValueError("Use a regular ground-truth file.")
     records = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if not isinstance(records, dict):
-        raise ValueError("Expected ground_truth.json to contain a recording map.")
+        raise ValueError("Expected the ground-truth file to contain a recording map.")
     return records
 
 
@@ -29,12 +28,13 @@ def replay_routes(root):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.get("/replay")
-    def list_clips():
+    def list_clips(version: str | None = Query(None, pattern=r"^[0-9]{8}T[0-9]{6}\.[0-9]{6}Z_[0-9]+$")):
         clips = []
         for folder in FOLDERS:
             directory = root / folder
             if directory.is_dir() and directory.resolve() == directory:
-                annotated = read_ground_truth(directory)
+                manifest = f"ground_truth_{version}.json" if version else "ground_truth.json"
+                annotated = read_ground_truth(directory / manifest)
                 for path in sorted(directory.iterdir()):
                     if eligible(root, path):
                         clips.append(dict(name=path.name, folder=folder, annotated=path.name in annotated,

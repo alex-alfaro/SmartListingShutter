@@ -22,6 +22,12 @@ class ReplayTests(unittest.TestCase):
             listing = client.get("/replay").json()
             self.assertEqual([clip["name"] for clip in listing], ["take #1.MOV", "two.mp4"])
             self.assertEqual([clip["annotated"] for clip in listing], [True, False])
+            version = "20261110T120000.123456Z_2"
+            versioned = client.get("/replay", params={"version": version}).json()
+            self.assertEqual([clip["annotated"] for clip in versioned], [False, False])
+            (root / "videos" / f"ground_truth_{version}.json").write_text('{"two.mp4": {}}')
+            versioned = client.get("/replay", params={"version": version}).json()
+            self.assertEqual([clip["annotated"] for clip in versioned], [False, True])
             for clip in listing:
                 response = client.get(clip["url"], headers={"Range": "bytes=2-4"})
                 self.assertEqual(response.status_code, 206)

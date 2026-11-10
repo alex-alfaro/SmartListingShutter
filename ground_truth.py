@@ -22,11 +22,11 @@ def validate_recording(root, folder, name, timestamps):
         raise ValueError("Each capture needs a playback timestamp.")
 
 
-def export_recording(root, folder, name, photos, timestamps, metadata):
+def export_recording(root, folder, name, photos, timestamps, metadata, version):
     validate_recording(root, folder, name, timestamps)
     dataset = root / folder
     images = dataset / "ground_truth_images"
-    manifest = dataset / "ground_truth.json"
+    manifest = dataset / f"ground_truth_{version}.json"
     lock = dataset / ".ground_truth.lock"
     if any(path.is_symlink() for path in (images, manifest, lock)):
         raise ValueError("Use regular dataset files and directories.")
@@ -40,7 +40,7 @@ def export_recording(root, folder, name, photos, timestamps, metadata):
             paths[position] = (Path(images.name) / filename).as_posix()
 
         with FileLock(lock, timeout=30):
-            records = read_ground_truth(dataset)
+            records = read_ground_truth(manifest)
             records[name] = dict(images=paths, timestamps_seconds=timestamps, metadata=metadata)
             update = stage / manifest.name
             update.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

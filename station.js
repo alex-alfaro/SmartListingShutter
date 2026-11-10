@@ -111,6 +111,7 @@ async function loadItem() {
         find('[data-session]').textContent = 'Session ' + result.session;
         renderGallery(result.gallery);
         for (const [field, value] of result.choices) rememberChoice(field, value);
+        if (clipList && !active) await loadClips(result.version);
         ready = true;
     } catch {
         message.textContent = 'Could not open the item. Reload to reconnect.';

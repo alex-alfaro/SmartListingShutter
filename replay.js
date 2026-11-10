@@ -35,9 +35,9 @@ for (const event of ['loadeddata', 'seeked', 'seeking', 'canplay', 'error']) {
         refresh();
     });
 }
-async function loadClips() {
+async function loadClips(version) {
     try {
-        const response = await fetch('/replay');
+        const response = await fetch('/replay?' + new URLSearchParams({version}));
         if (!response.ok) throw Error();
         const clips = await response.json();
         if (!element.isConnected) return;
@@ -59,4 +59,3 @@ async function loadClips() {
         status.textContent = 'Could not list recordings. Reload to retry.';
     }
 }
-loadClips();
