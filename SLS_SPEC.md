@@ -71,6 +71,14 @@ The dataset has 14 held-out garments and 42 held-out views per candidate. The ow
 
 Representative recorded failures include C's missing top in `0030-front`, B's garment rework in `0056-label`, and edge rework for B and C in `0071-front` and `0067-front`. The review export is attached to PR #9, with export timestamp `2026-11-17T14:37:18.707Z` and review ID `d4669d84d0169dad195c3a08c92b18f715755bdbbeae541a74811e7c79b91da2`.
 
+### Transparent garment inference boundary (A4-21)
+
+`inference.segment` returns a native-size RGBA image for a frozen front, label or back frame. `inference.segment_png` encodes that image as PNG bytes for its caller. Both use the approved BiRefNet configuration with lazy local checkpoint verification and initialization, reuse one session per process, and serialize calls to that session. Frame size is limited to four megapixels. The adapter receives only a disposable RGB image with embedded metadata cleared and its capture position.
+
+Apply the aligned grayscale mask directly as alpha while retaining every frozen RGB pixel. Preserve soft alpha values, internal openings, fabric color and readable label text. Frame-edge contact is allowed, including label close-ups. Missing, wrong-mode, misaligned, empty or uniform masks produce an explicit retry error. GPU initialization and inference errors also produce retry errors, and failed initialization can be attempted again. The existing sample review path shares the alpha-compositing checks.
+
+The caller owns persistence of the resulting PNG. Live/replay Snap and Retake wiring is tracked in A4-22 and confirmed cutout storage in A4-23.
+
 ### Model-enabled acceptance criteria
 
 - Use the worker taxonomy in `workflow.CATEGORIES`. Show zero to two proposed colors and any available confidence. Identify uncertain or missing suggestions and let the worker edit them.

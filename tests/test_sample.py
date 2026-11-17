@@ -25,6 +25,18 @@ class SampleReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "mask"):
                 snap(frame, backend)
 
+    def test_backend_mutation_preserves_frozen_source_pixels(self):
+        frame, mask = sample()
+        original = frame.tobytes()
+
+        def backend(image):
+            image.paste("red", (0, 0, image.width, image.height))
+            return Prediction(mask, "t-shirt", ("blue", "white"))
+
+        result = snap(frame, backend)
+        self.assertEqual(result.image.convert("RGB").tobytes(), original)
+        self.assertEqual(frame.tobytes(), original)
+
     def test_unrelated_upload_then_sample(self):
         with self.assertRaisesRegex(ValueError, "only the sample"):
             snap(Image.new("RGB", (320, 288)), predict)

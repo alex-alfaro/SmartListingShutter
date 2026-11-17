@@ -113,6 +113,11 @@ class GroundedMask:
         return Image.fromarray(masks[0, 0].numpy().astype(np.uint8) * 255)
 
 
+def create_birefnet():
+    """Create an independent instance of the owner-approved mask adapter."""
+    return OnnxMask("birefnet-general", 1024, "7a35a0141cbbc80de11d9c9a28f52697")
+
+
 u2net = OnnxMask("u2net", 320, "60024c5c889badc19c04ad937298a77b")
-birefnet = OnnxMask("birefnet-general", 1024, "7a35a0141cbbc80de11d9c9a28f52697")
+birefnet = create_birefnet()
 grounded_sam2 = GroundedMask()
