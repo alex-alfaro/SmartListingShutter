@@ -3,7 +3,7 @@
 const criteria = ["garment", "edges", "background", "label"];
 const criterionLabels = {
   garment: "Correct garment", edges: "Preserved edges and openings",
-  background: "Removed hands and background", label: "Readable attached label",
+  background: "Removed background", label: "Readable attached label",
 };
 
 function outcome(entry, alias, judgments) {
