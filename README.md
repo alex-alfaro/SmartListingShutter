@@ -46,6 +46,27 @@ Open the studio in a fresh browser tab with a new session ID to start another ve
 
 Unset `SLS_DEV_MODE` and restart to return to live capture (the default).
 
+## Generate a transparent garment PNG
+
+A4-21 exposes the selected BiRefNet pipeline through `inference.segment(frame, position)` for an RGBA Pillow image and `inference.segment_png(frame, position)` for PNG bytes. Supply `front`, `label` or `back` and a source image within the four-megapixel capture limit. The first call verifies and loads the local checkpoint. Later calls reuse the CUDA session, with GPU calls serialized within the process.
+
+Use the pinned `.venv-benchmark` environment and model assets installed under **Run the three GPU candidates** below. Run this Python example in that environment, replacing `source.png` with a captured frame and choosing a new output filename.
+
+```python
+from pathlib import Path
+from PIL import Image
+from inference import segment_png
+
+with Image.open("source.png") as source:
+    png = segment_png(source, "label")
+with Path("garment-label.png").open("xb") as output:
+    output.write(png)
+```
+
+The output retains the frozen source's original dimensions and RGB values. The aligned grayscale mask becomes alpha directly, preserving soft edges, internal holes and label text. Masks may touch any image border. Missing masks, wrong dimensions or mode, and empty or uniform masks raise a retry-oriented `ValueError`. Model initialization or inference failures also raise `ValueError`, retaining the underlying exception for diagnosis. Install the pinned dependencies and checkpoint and ensure CUDA is available before retrying initialization failures.
+
+Tests can inject a local `backend(image, position)` callable returning a Pillow `L` mask. It receives a disposable RGB copy with metadata cleared. Snap and Retake integration is tracked in A4-22, and confirmed cutout persistence in A4-23.
+
 ## Standalone mask benchmark
 
 Run the manifest-defined still-image benchmark directly on Windows using Python 3.12 and Pillow. A dedicated virtual environment keeps benchmark packages isolated. From the repository root run

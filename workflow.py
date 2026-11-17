@@ -5,6 +5,8 @@ from uuid import uuid4
 
 from PIL import Image
 
+from inference import apply_mask
+
 CATEGORIES = (
     "top", "t-shirt", "bodysuit", "sweater/sweatshirt", "trousers/leggings",
     "shorts", "dress", "skirt", "outerwear", "other",
@@ -31,16 +33,12 @@ def snap(frame, predict):
     if frame.width * frame.height > 4_000_000:
         raise ValueError("Use an image of at most 4 megapixels.")
     frozen = frame.convert("RGB")
-    result = predict(frozen)
+    result = predict(frozen.copy())
     if not hasattr(result, "mask"):
         result = next(iter(result), None)
     if result is None:
         raise ValueError("No garment detected. Retry or discard and snap again.")
-    mask = result.mask
-    if mask.mode != "L" or mask.size != frozen.size or mask.getextrema() != (0, 255):
-        raise ValueError("The mask is unusable. Retry with the sample.")
-    cutout = frozen.convert("RGBA")
-    cutout.putalpha(mask)
+    cutout = apply_mask(frozen, result.mask)
     validate_review(result.category, list(result.colors))
     return Review(cutout, result.category, result.colors, result.category, result.colors)
 
