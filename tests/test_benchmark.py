@@ -116,6 +116,21 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual("running", json.loads((self.output / "run.json").read_text())["status"])
         self.assertEqual(1, len(self.results()))
 
+    def test_preparation_failure_and_smoke_selection(self):
+        class Unavailable:
+            def prepare(self):
+                raise RuntimeError("No CUDA provider")
+
+            def __call__(self, image, position):
+                raise AssertionError("Failed preparation must prevent inference")
+
+        with patch("benchmark.load_adapter", return_value=Unavailable()):
+            summary = run(self.manifest, self.output, {"gpu": "test:gpu"}, split="tuning", limit=3)
+        self.assertEqual(3, summary["failed"])
+        self.assertIn("No CUDA provider", summary["models"]["gpu"]["error"])
+        self.assertTrue(all(row["split"] == "tuning" for row in self.results()))
+        self.assertTrue(all("inference_seconds" not in row for row in self.results()))
+
 
 if __name__ == "__main__":
     unittest.main()

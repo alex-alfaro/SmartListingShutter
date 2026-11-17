@@ -70,7 +70,7 @@ def load_adapter(specification):
     return adapter
 
 
-def run(manifest, output, candidates, seed=18, tuning_fraction=0.8):
+def run(manifest, output, candidates, seed=18, tuning_fraction=0.8, split=None, limit=None):
     manifest = Path(manifest).resolve()
     output = Path(output).resolve()
     if not 0 < tuning_fraction < 1:
@@ -84,10 +84,17 @@ def run(manifest, output, candidates, seed=18, tuning_fraction=0.8):
     if any(Path(name).is_reserved() for name in candidates):
         raise ValueError("Candidate names must avoid Windows reserved filenames.")
     index = index_manifest(manifest, seed, tuning_fraction)
+    entries = [entry for entry in index["images"] if split is None or entry["split"] == split]
+    if limit is not None:
+        if limit < 1:
+            raise ValueError("Limit must be positive.")
+        entries = entries[:limit]
+    if not entries:
+        raise ValueError("No images selected.")
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "index.json", index)
-    summary = dict(status="running", candidates=candidates, expected=len(index["images"]) * len(candidates),
-                   succeeded=0, failed=0)
+    summary = dict(status="running", candidates=candidates, expected=len(entries) * len(candidates),
+                   succeeded=0, failed=0, split=split, limit=limit, models={})
     write_json(output / "run.json", summary)
     # Flush each result so an interrupted run retains the completed pairs.
     with (output / "results.jsonl").open("x", encoding="utf-8") as results:
@@ -96,11 +103,19 @@ def run(manifest, output, candidates, seed=18, tuning_fraction=0.8):
             directory.mkdir()
             adapter = None
             load_error = None
+            load_started = time.perf_counter()
             try:
                 adapter = load_adapter(specification)
+                if hasattr(adapter, "prepare"):
+                    adapter.prepare()
             except Exception as error:
                 load_error = f"{type(error).__name__}: {error}"
-            for entry in index["images"]:
+            summary["models"][candidate] = dict(
+                preparation_seconds=time.perf_counter() - load_started,
+                configuration=getattr(adapter, "metadata", {}), error=load_error,
+            )
+            write_json(output / "run.json", summary)
+            for entry in entries:
                 result = dict(entry, candidate=candidate, status="failed")
                 started = time.perf_counter()
                 try:
@@ -116,7 +131,11 @@ def run(manifest, output, candidates, seed=18, tuning_fraction=0.8):
                     size = frame.size
                     result["size"] = list(size)
                     # Only pixels and position cross the inference boundary.
-                    mask = adapter(frame, entry["position"])
+                    inference_started = time.perf_counter()
+                    try:
+                        mask = adapter(frame, entry["position"])
+                    finally:
+                        result["inference_seconds"] = time.perf_counter() - inference_started
                     if not isinstance(mask, Image.Image) or mask.mode != "L" or mask.size != size:
                         raise ValueError("Adapter must return an L-mode mask aligned to the source dimensions.")
                     if mask.getbbox() is None:
@@ -146,6 +165,8 @@ def main():
     parser.add_argument("--candidate", action="append", required=True, metavar="NAME=MODULE:CALLABLE")
     parser.add_argument("--seed", type=int, default=18)
     parser.add_argument("--tuning-fraction", type=float, default=0.8)
+    parser.add_argument("--split", choices=["tuning", "held-out"])
+    parser.add_argument("--limit", type=int, help="Limit selected frames for a smoke test")
     args = parser.parse_args()
     candidates = {}
     for value in args.candidate:
@@ -154,7 +175,7 @@ def main():
             parser.error("Supply unique candidates as NAME=MODULE:CALLABLE.")
         candidates[name] = specification
     try:
-        summary = run(args.manifest, args.output, candidates, args.seed, args.tuning_fraction)
+        summary = run(args.manifest, args.output, candidates, args.seed, args.tuning_fraction, args.split, args.limit)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f"Benchmark setup failed: {error}\n")
     print(json.dumps(summary, indent=2))
