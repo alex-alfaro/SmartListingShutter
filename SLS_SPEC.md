@@ -33,15 +33,43 @@ The development switch (`SLS_DEV_MODE=1`) defaults to off. In development, keep 
 
 In development mode every item confirmation also writes a per-session `ground_truth_<UTC-session-start>_<session-number>.json` in the dataset folder keyed by source filename, containing metadata, relative image paths and timestamps for front, label and back. Use the session start recorded at first item reservation across reloads, resumed sessions and publication retries. Mark recordings with entries in the current session’s manifest in the list and allow recapturing them. Reconfirming updates that recording and preserves other entries.
 
-Associate each accepted still with its garment, source file, playback timestamp and position. Keep each garment's clips and stills together when splitting the dataset. For label shots, the target includes the attached label and all visible garment fabric. Exclude fingers and visible background, including through neck openings. Check that text readable in the source remains readable in the cutout. Retain source clips and annotate acceptable capture windows on held-out footage for later auto-Snap validation.
+Associate each accepted still with its garment, source file, playback timestamp and position. Keep each garment's clips and stills together when splitting the dataset. For label shots, the target includes the attached label and all visible garment fabric. Remove visible background, including through neck openings. Items will be placed on a hanger or laid on a flat surface, with no humans in the shots. The owner's 2026-11-17 decision removes hand removal from the segmentation requirements and acceptance criteria. Check that text readable in the source remains readable in the cutout. Retain source clips and annotate acceptable capture windows on held-out footage for later auto-Snap validation.
 
 ## Subsequent inference milestone
 
-A4-18 supplies a standalone CLI benchmark running natively on Windows. Select a session manifest and preserve its source PNGs. Record a reproducible tuning/held-out split grouped by recording under the one-recording-per-garment dataset convention. Pass only image pixels and capture position to adapters. Every candidate/image pair produces an aligned grayscale mask or an explicit failure in a separate run directory. A4-19 adds model adapters and a native-Windows smoke test for each candidate before full comparison. WSL is unavailable on the workstation. The product owner visually selects the pipeline in A4-20 before application integration.
+A4-18 supplies a standalone CLI benchmark running natively on Windows. Select a session manifest and preserve its source PNGs. Record a reproducible tuning/held-out split grouped by recording under the one-recording-per-garment dataset convention. Pass only image pixels and capture position to adapters. Every candidate/image pair produces an aligned grayscale mask or an explicit failure in a separate run directory. A4-19 adds model adapters and a native-Windows smoke test for each candidate before full comparison. WSL is unavailable on the workstation. The product owner selected BiRefNet general in A4-20 for application integration, as recorded below.
 
 A4-19 runs U²-Net, BiRefNet general and Grounding DINO tiny with SAM 2.1 small in separate local GPU processes. Freeze the checkpoint identities, preprocessing and garment prompt before held-out evaluation. Record model preparation and first-inference time, warm p95 inference latency, device memory baseline/peak and per-frame failures. The initial implementation uses confidence-descending detection order with original query order breaking ties. Benchmark measurements and model-use terms are recorded in `BENCHMARK_REPORT.md`.
 
-Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, use the first detection, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Automatic label text recognition, brand and size inference, and shop integration require separate scope decisions.
+Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, run the selected BiRefNet configuration, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Automatic label text recognition, brand and size inference, and shop integration require separate scope decisions.
+
+### Visual selection review (A4-20)
+
+The local review sheet uses fixed anonymous candidate letters across all garments and positions. It preserves native source pixels and mask alpha for light/dark-background inspection. Score correct garment, edges/openings, background removal and attached-label readability by candidate and position. Label readability may be inapplicable when no readable attached label exists in the source. Keep unreviewed pairs pending, count technical failures as rework, and report held-out pass/rework/pending counts separately by position. Preserve representative failures with notes and the frozen candidate identity/settings key alongside exported judgments.
+
+#### Owner decision — 2026-11-17
+
+The owner selected **Candidate A, BiRefNet general**, for front, label and back. The review identity key maps A to `birefnet`, B to `u2net` and C to `grounded_sam2`. The owner judged A better at difficult edges and found its edges sharper. C performed best at hand removal. The revised capture setup uses a hanger or flat surface with no humans in frame, removing hand removal as a selection criterion.
+
+Use the evaluated `benchmark_models:birefnet` configuration for integration. The checkpoint is BiRefNet general epoch 244 ONNX, SHA-256 `58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c`. Process RGB input at 1024 × 1024 with Lanczos resizing, scale by the image maximum, and apply ImageNet mean `[0.485, 0.456, 0.406]` and standard deviation `[0.229, 0.224, 0.225]`. Use float32 and batch size one. Apply sigmoid to logits clipped to [-80, 80], min-max normalize to an 8-bit grayscale mask, and restore native dimensions with Lanczos. Preserve grayscale alpha. ONNX Runtime uses CUDA with CPU fallback, four CPU intra-op threads and heuristic cuDNN convolution selection. The benchmark requires the CUDA provider to initialize. The pinned environment and checkpoint provenance are recorded in `requirements-benchmark.txt` and `BENCHMARK_REPORT.md`.
+
+The measured trade-offs are a 12.92 s cold-model time, 821 ms warm p95 and 17.29 GiB peak device VRAM on the RTX A4500. BiRefNet used the most memory of the evaluated candidates. The owner selected its difficult-edge quality with these recorded runtime costs.
+
+The dataset has 14 held-out garments and 42 held-out views per candidate. The owner's exported review contains partial criterion ratings. Its original combined hands/background rubric produces the following historical counts, with zero technical failures in every row. The owner's selection is recorded above, and incomplete pair ratings retain their pending status.
+
+| Candidate | Position | Pass | Rework | Pending |
+| --- | --- | --- | --- | --- |
+| A — BiRefNet | Front | 0 | 0 | 14 |
+| A — BiRefNet | Label | 0 | 0 | 14 |
+| A — BiRefNet | Back | 0 | 0 | 14 |
+| B — U²-Net | Front | 0 | 2 | 12 |
+| B — U²-Net | Label | 0 | 3 | 11 |
+| B — U²-Net | Back | 0 | 1 | 13 |
+| C — Grounded SAM 2 | Front | 0 | 3 | 11 |
+| C — Grounded SAM 2 | Label | 0 | 1 | 13 |
+| C — Grounded SAM 2 | Back | 0 | 0 | 14 |
+
+Representative recorded failures include C's missing top in `0030-front`, B's garment rework in `0056-label`, and edge rework for B and C in `0071-front` and `0067-front`. The review export is attached to PR #9, with export timestamp `2026-11-17T14:37:18.707Z` and review ID `d4669d84d0169dad195c3a08c92b18f715755bdbbeae541a74811e7c79b91da2`.
 
 ### Model-enabled acceptance criteria
 
@@ -59,9 +87,9 @@ Benchmark a local backend on the pilot workstation before integrating it. On the
 
 ### Open decisions
 
-- Pilot browser: Vivaldi (selected for A4-8). Garment presentation setup remains open.
+- Pilot browser is Vivaldi (selected for A4-8). Garment presentation uses a hanger or flat surface with no humans in frame (owner decision in A4-20).
 - What tested image cap, Snap-to-review latency, and worker-rated quality thresholds are acceptable on the workstation?
-- Which local segmentation and classification implementation meets those targets and the shop’s usage terms? Run the workstation benchmark alongside the fixture-based slice and record the approved selection here before integration.
+- Which classification implementation meets the workstation targets and the shop’s usage terms? Segmentation uses the owner-selected BiRefNet configuration recorded above.
 - What export format or shop integration is needed after the MVP?
 
 Resolve these with the product owner before they materially constrain implementation. Until then, prefer local-first storage, a small editable category list, one replaceable inference boundary, and manual Snap.

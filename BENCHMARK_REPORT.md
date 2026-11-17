@@ -4,13 +4,13 @@
 
 The native-Windows smoke run processed the first tuning garment's front, label and back frames successfully with all three pipelines. The full run is stored locally under `data/benchmark-runs/a4-19-comparison-01/`. Each candidate has its own `index.json`, `results.jsonl`, `run.json`, `metrics.json` and mask directory. The parent contains `comparison.json`, environment/package records and worker logs.
 
-The input is `data/dataset1/ground_truth_20261110T135423.620308Z_6.json`, containing 72 recordings and 216 referenced frames. Seed 18 assigns 58 recordings to tuning and 14 to held-out evaluation. All views of each recording stay together. The dataset convention treats each recording as one garment. The owner will judge foreground correctness, edges, hands/background and label readability in A4-20.
+The input is `data/dataset1/ground_truth_20261110T135423.620308Z_6.json`, containing 72 recordings and 216 referenced frames. Seed 18 assigns 58 recordings to tuning and 14 to held-out evaluation. All views of each recording stay together. The dataset convention treats each recording as one garment. The owner selected BiRefNet general in A4-20 on 2026-11-17 for its handling of difficult edges and sharper edges. The capture setup uses a hanger or flat surface with no humans in frame, so hand removal has been removed from the requirements.
 
 The workstation ran Windows 11 build 26200, Python 3.12.14 and an RTX A4500 exposing 19,190 MiB VRAM with driver 565.90. The environment used PyTorch 2.6.0+cu124, TorchVision 0.21.0+cu124, Transformers 4.57.1, ONNX Runtime GPU 1.23.2, NumPy 2.2.6 and Pillow 11.3.0. Each candidate ran in a fresh process with local checkpoints. Downloads completed before timing. The snapshot also records the full package list and source hashes.
 
 ## Measured results
 
-All 648 image/candidate pairs completed successfully and produced nonempty, source-aligned grayscale masks. Each candidate produced 174 tuning masks and 42 held-out masks. Visual acceptance remains pending in A4-20.
+All 648 image/candidate pairs completed successfully and produced nonempty, source-aligned grayscale masks. Each candidate produced 174 tuning masks and 42 held-out masks. The owner approved Candidate A, BiRefNet general, for all positions. The partial per-criterion review counts and representative failures are recorded in `SLS_SPEC.md`.
 
 | Candidate | Masks / attempts | Cold-model time | Warm p95 | Peak device VRAM | Peak increase over baseline | Total worker time |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -49,4 +49,4 @@ NVML samples total device memory every 50 ms. The records include the initial us
 - Grounding DINO tiny and SAM 2.1 small model cards declare Apache-2.0. Preserve applicable license, attribution and NOTICE information when redistributing covered material. [DINO model card](https://huggingface.co/IDEA-Research/grounding-dino-tiny), [SAM model card](https://huggingface.co/facebook/sam2.1-hiera-small)
 - ONNX Runtime uses MIT, Transformers uses Apache-2.0 and PyTorch uses a BSD-style license. Their dependency distributions include additional notices. The selected MIT/Apache/BSD licenses support commercial use subject to their terms. The model-selection record should retain the checkpoint provenance and relevant notices. [ONNX Runtime license](https://github.com/microsoft/onnxruntime/blob/main/LICENSE), [Transformers license](https://github.com/huggingface/transformers/blob/main/LICENSE), [PyTorch license](https://github.com/pytorch/pytorch/blob/main/LICENSE)
 
-The implementation leaves visual model selection to A4-20 and application processing/persistence to A4-21 through A4-23.
+A4-20 records the owner-selected BiRefNet general configuration in `SLS_SPEC.md`. Application processing and persistence are tracked in A4-21 through A4-23.

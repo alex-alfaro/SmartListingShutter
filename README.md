@@ -81,3 +81,21 @@ Review the smoke logs and `comparison.json` before starting the full run. The th
 U²-Net and BiRefNet use pinned ONNX weights with their documented preprocessing. Grounding DINO tiny uses a fixed clothing vocabulary and selects the highest-scoring qualifying box, using original query order to break ties. SAM 2.1 small segments that box. All three views use the same settings, including label shots whose intended foreground is the fabric and attached label. No manual metadata enters inference. Grounding DINO uses its Transformers implementation with custom CUDA kernels disabled, avoiding a native extension build.
 
 `preparation_seconds` includes imports, checkpoint validation and model loading. `cold_model_ready_seconds` adds the first inference attempt. Warm p95 uses the nearest-rank percentile of subsequent attempts, including failed detections. A separate successful-attempt p95 is recorded. Inference timing includes preprocessing, device computation and mask postprocessing, with CPU mask materialization completing GPU work. It excludes reading source PNGs and writing result files. NVML samples total device memory every 50 ms, recording its starting value, peak and increase. Other GPU applications can affect these device-wide figures. The results report records the measured environment and model-use terms in `BENCHMARK_REPORT.md`.
+
+### Review masks and record the owner decision
+
+Generate a local review sheet from the completed comparison using the benchmark environment and Pillow.
+
+```powershell
+.\.venv-benchmark\Scripts\python.exe review_masks.py --comparison data/benchmark-runs/a4-19-comparison-01 --output data/mask-reviews/a4-20
+Start-Process data/mask-reviews/a4-20/index.html
+node --test tests/test_mask_review.cjs
+```
+
+The output directory must be new. The sheet groups all frames by garment and position, opens on the held-out split, and assigns fixed anonymous letters using seed 20. It copies source pixels and writes aligned masks and RGBA previews at native resolution. Light and dark previews use the original grayscale mask as alpha. Click a preview to open a scrollable native-pixel view. Missing results, changed sources, invalid masks and inference failures remain visible as technical failures. Inference is not rerun.
+
+Judge each candidate for correct garment, preserved edges/openings, removed background and readable attached labels. Label readability can be marked inapplicable when the source contains no readable attached label. Any rework criterion makes the pair rework. A pair passes when every criterion is pass or applicable label exemption. Incomplete judgments stay pending. Technical failures count as rework and are also counted separately. The held-out table reports each candidate and position, including pending counts. Add notes and mark representative failures for the failure list. The current dataset contains 14 held-out garments, 42 held-out views and 126 held-out candidate/view pairs.
+
+Judgments save in browser local storage when available. Export JSON regularly, especially when opening via a file URL. Restore checks the review identity before replacing the current judgments. Keep the export with the sheet and `identity-key.json`, which maps letters to pipelines, preserves the run settings and source index, and contains detailed technical diagnostics. Consult this key after blind scoring. The owner can select one candidate, choose a candidate for each position, or request another trial, with a name and rationale. An export may contain a pending decision and incomplete judgments. Record the owner's final choice, exact settings from the key and `BENCHMARK_REPORT.md`, held-out results, representative failures and trade-offs in `SLS_SPEC.md` before model integration.
+
+The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all three positions because it handles difficult edges better and produces sharper edges. Items will be captured on a hanger or flat surface with no humans in frame, so hand removal is outside the acceptance requirements. The exact evaluated settings, runtime trade-offs, partial held-out ratings and representative failures are recorded in `SLS_SPEC.md`. Earlier review exports used a combined hands/background criterion and retain their historical ratings.
