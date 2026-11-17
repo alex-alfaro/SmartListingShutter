@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garment mask review</title>
+<style>
+body {
+  font: 16px 'Segoe UI', sans-serif;
+  margin: 24px;
+  background: #f4f4f1;
+  color: #202622;
+}
+button, select, input, textarea { font: inherit; padding: 8px; }
+button { cursor: pointer; }
+nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 20px 0;
+}
+main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+article, section {
+  background: white;
+  padding: 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+img { width: 100%; height: 230px; object-fit: contain; cursor: zoom-in; }
+#source { max-width: 480px; height: 260px; }
+.previews { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+label { display: block; margin: 12px 0; }
+label select { display: block; width: 100%; }
+textarea { box-sizing: border-box; width: 100%; }
+.failure { color: #9c2424; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+dialog { max-width: 95vw; max-height: 95vh; padding: 12px; }
+dialog img { width: auto; height: auto; max-width: none; cursor: default; }
+dialog .scroll { overflow: auto; max-height: 80vh; max-width: 90vw; }
+#status { white-space: pre-wrap; }
+small { display: block; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+<h1>Garment mask review</h1>
+<p>Judge the correct garment, edges and openings, removal of hands/background, and attached-label readability wherever visible. Click a preview to inspect native pixels. Candidate letters stay fixed across garments. Export your review to keep a portable copy.</p>
+<nav><label>Split <select id="split"><option value="held-out">Held-out</option><option value="tuning">Tuning</option></select></label><button id="previous">Previous</button><select id="garment" aria-label="Garment"></select><button id="next">Next</button><select id="position" aria-label="Position"><option>front</option><option>label</option><option>back</option></select></nav>
+<section><h2 id="heading"></h2><img id="source" alt="Source frame"><p id="source-error"></p></section>
+<main id="candidates"></main>
+<section><h2>Held-out judgments</h2><p id="counts"></p><table><thead><tr><th>Candidate / position</th><th>Pass</th><th>Rework</th><th>Pending</th><th>Technical failures</th></tr></thead><tbody id="summary"></tbody></table><h3>Representative failures</h3><ul id="failures"></ul></section>
+<section><h2>Owner decision</h2><p>Complete the blind judgments before consulting identity-key.json for pipeline names and frozen settings. Record the choice and trade-offs below. Final approval and exact settings must be recorded in SLS_SPEC.md before integration.</p><label>Owner <input id="owner"></label><label>Decision <select id="decision"><option value="pending">Pending</option><option value="pipeline">One pipeline</option><option value="combination">Position-specific combination</option><option value="trial">Another trial</option></select></label><div id="choices"></div><label>Trade-offs and rationale, including settings or changes for another trial<textarea id="rationale" rows="4"></textarea></label><button id="export">Export review JSON</button><label>Restore exported review <input type="file" id="import" accept=".json"></label><p id="status" role="status"></p></section>
+<dialog id="zoom"><button id="close">Close</button><div class="scroll"><img alt="Native-resolution preview"></div></dialog>
+<script id="data" type="application/json">REVIEW_DATA</script>
+<script src="mask_review.js"></script>
+</html>

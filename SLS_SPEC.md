@@ -43,6 +43,12 @@ A4-19 runs U²-Net, BiRefNet general and Grounding DINO tiny with SAM 2.1 small 
 
 Benchmark a local backend on the pilot workstation before integrating it. On the frozen garment frame, use the first detection, validate mask alignment and quality, and generate a transparent garment cutout. Block confirmation and offer retry if segmentation fails in the model-enabled workflow. Preserve original category and color suggestions when the operator edits them. Keep backend calls behind the inference boundary and use synthetic fixtures for tests. Automatic label text recognition, brand and size inference, and shop integration require separate scope decisions.
 
+### Visual selection review (A4-20)
+
+The local review sheet uses fixed anonymous candidate letters across all garments and positions. It preserves native source pixels and mask alpha for light/dark-background inspection. Score correct garment, edges/openings, hands/background removal and attached-label readability by candidate and position. Label readability may be inapplicable when no readable attached label exists in the source. Keep unreviewed pairs pending, count technical failures as rework, and report held-out pass/rework/pending counts separately by position. Preserve representative failures with notes and the frozen candidate identity/settings key alongside exported judgments.
+
+The A4-19 dataset provides 14 held-out garments and 42 held-out views for each of three candidates. Owner judgments and selection are pending. Before integration, replace this pending record with the owner's selected pipeline or reproducible position-specific combination, exact checkpoint/settings, held-out counts, representative failures and trade-offs. A request for another trial must record the proposed changes and retain the current review.
+
 ### Model-enabled acceptance criteria
 
 - Use the worker taxonomy in `workflow.CATEGORIES`. Show zero to two proposed colors and any available confidence. Identify uncertain or missing suggestions and let the worker edit them.
