@@ -19,7 +19,7 @@ def camera_preview(functions, *, replay=False):
     slots = "".join(
         f'<button class="slot" data-position="{key}" aria-pressed="false">'
         f'<span class="guide {key}" aria-hidden="true"></span><img hidden alt="{label} photo">'
-        f'<span><strong>{label}</strong><small>{guide}</small></span></button>'
+        f'<span><strong>{label}</strong><small>{guide}</small><small data-processing></small></span></button>'
         for key, (label, guide) in POSITIONS.items())
 
     def options(values):

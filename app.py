@@ -1,5 +1,9 @@
 """Local three-position camera workstation."""
 import logging
+import base64
+import hashlib
+import hmac
+import secrets
 import os
 from uuid import uuid4
 from urllib.parse import quote
@@ -11,10 +15,26 @@ import gradio as gr
 from camera import camera_preview, decode_snap
 from storage import ListingStorage
 from workflow import POSITIONS, validate_review
+from inference import segment_png
 
 
 def create_app(storage=None, *, replay=False):
     storage = storage or ListingStorage()
+    processing_key = secrets.token_bytes(32)
+
+    def receipt(data, position, photo):
+        session = os.getenv("SLS_SESSION_ID") or data["session"]
+        fields = [session, data["id"], position, photo]
+        return hmac.new(processing_key, repr(fields).encode(), hashlib.sha256).hexdigest()
+
+    def process_shot(data):
+        position = data["position"]
+        if position not in POSITIONS:
+            raise ValueError("Unknown capture position.")
+        frame = decode_snap(data["photo"])
+        png = segment_png(frame, position)
+        return dict(cutout="data:image/png;base64," + base64.b64encode(png).decode(),
+                    receipt=receipt(data, position, data["photo"]))
 
     def open_item(data):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
@@ -39,6 +59,10 @@ def create_app(storage=None, *, replay=False):
     def confirm_item(data):
         if set(data["photos"]) != set(POSITIONS):
             raise ValueError("Capture all positions first.")
+        for position, photo in data["photos"].items():
+            proof = data.get("receipts", {}).get(position, "")
+            if not isinstance(proof, str) or not hmac.compare_digest(proof, receipt(data, position, photo)):
+                raise ValueError("Process all current photos successfully before confirmation. Retry processing.")
         validate_review(data["category"], data["colors"])
         photos = {key: decode_snap(value) for key, value in data["photos"].items()}
         recording = None
@@ -58,7 +82,7 @@ def create_app(storage=None, *, replay=False):
         return item
 
     with gr.Blocks(analytics_enabled=False, title="SmartListingShutter") as app:
-        camera_preview([open_item, confirm_item], replay=replay)
+        camera_preview([open_item, confirm_item, process_shot], replay=replay)
     return app
 
 

@@ -10,7 +10,8 @@ On Windows, create an isolated environment from the repository root:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-benchmark.txt
+.\.venv\Scripts\python.exe benchmark_assets.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe app.py
 ```
@@ -23,9 +24,9 @@ With two or more cameras connected, choose a device from the Camera dropdown bes
 
 On startup and camera switch, the studio requests native video up to 2560 × 1440 within the pilot capture limit. Snap saves the negotiated frame dimensions as PNG. Check width and height under Current settings in the camera pill. Stop camera releases the device. Start camera reconnects after permission denial or disconnection.
 
-1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and the captured image replaces its guide.
-2. Capture the label, then the back. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
-3. Choose the shape, select or type up to two colors, and select or type a brand and size. Saved color, brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Every photo is accepted regardless of its content. The pilot skips model inference.
+1. Follow the front placement guide and click **Snap front**. The preview freezes briefly and processing starts for that position. Its cutout replaces the captured thumbnail when ready.
+2. Capture the label, then the back. Each slot shows its processing state. On failure, select that slot and use **Retry processing** to reuse its frozen pixels, or **Retake** for a new frame. The studio advances to the next empty position. Select any position and click **Retake** to replace just that photo.
+3. Choose the shape, select or type up to two colors, and select or type a brand and size. Saved color, brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Each frozen frame is processed by the owner-selected BiRefNet model. Confirmation requires all three current cutouts to succeed.
 4. Review confirmed items below the camera, newest first. Existing single-photo listings show their saved front.
 
 Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
@@ -65,7 +66,7 @@ with Path("garment-label.png").open("xb") as output:
 
 The output retains the frozen source's original dimensions and RGB values. The aligned grayscale mask becomes alpha directly, preserving soft edges, internal holes and label text. Masks may touch any image border. Missing masks, wrong dimensions or mode, and empty or uniform masks raise a retry-oriented `ValueError`. Model initialization or inference failures also raise `ValueError`, retaining the underlying exception for diagnosis. Install the pinned dependencies and checkpoint and ensure CUDA is available before retrying initialization failures.
 
-Tests can inject a local `backend(image, position)` callable returning a Pillow `L` mask. It receives a disposable RGB copy with metadata cleared. Snap and Retake integration is tracked in A4-22, and confirmed cutout persistence in A4-23.
+Tests can inject a local `backend(image, position)` callable returning a Pillow `L` mask. It receives a disposable RGB copy with metadata cleared. Snap and Retake use this boundary in A4-22. Confirmed cutout persistence is tracked in A4-23.
 
 ## Standalone mask benchmark
 
@@ -120,3 +121,9 @@ Judge each candidate for correct garment, preserved edges/openings, removed back
 Judgments save in browser local storage when available. Export JSON regularly, especially when opening via a file URL. Restore checks the review identity before replacing the current judgments. Keep the export with the sheet and `identity-key.json`, which maps letters to pipelines, preserves the run settings and source index, and contains detailed technical diagnostics. Consult this key after blind scoring. The owner can select one candidate, choose a candidate for each position, or request another trial, with a name and rationale. An export may contain a pending decision and incomplete judgments. Record the owner's final choice, exact settings from the key and `BENCHMARK_REPORT.md`, held-out results, representative failures and trade-offs in `SLS_SPEC.md` before model integration.
 
 The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all three positions because it handles difficult edges better and produces sharper edges. Items will be captured on a hanger or flat surface with no humans in frame, so hand removal is outside the acceptance requirements. The exact evaluated settings, runtime trade-offs, partial held-out ratings and representative failures are recorded in `SLS_SPEC.md`. Earlier review exports used a combined hands/background criterion and retain their historical ratings.
+
+## Snap processing
+
+Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. The first shot loads the CUDA model. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
+
+Raw stills remain available for development ground-truth export and current gallery storage. Processed gallery persistence is tracked in A4-23. Run `node --test tests/test_station.cjs` for live/replay processing, retry and stale-response regression coverage.
