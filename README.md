@@ -6,7 +6,7 @@ A local workstation app for turning children's clothing captures into worker-rev
 
 ## Next milestone — searchable metadata
 
-A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. The agreed fields are category (Shape), up to two main colors, label OCR for brand and size, and patterns/prints. The spec defines a simple type/detail taxonomy, including `animal-print / zebra` and `character / paw-patrol`, plus field-quality and search/match evaluation. Dataset curation, model selection and automatic metadata integration are pending. The current studio uses manually reviewed metadata.
+A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 prepares the benchmark dataset of images and reviewed expected metadata. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. These implementation steps are pending. The current studio uses manually reviewed metadata.
 
 ## Development
 
