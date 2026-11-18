@@ -19,16 +19,20 @@ class PilotTests(unittest.TestCase):
     def setUp(self):
         def fake_segment(frame, position):
             output = BytesIO()
-            frame.convert("RGBA").save(output, format="PNG")
+            cutout = frame.convert("RGBA")
+            cutout.putpixel((0, 0), (*frame.getpixel((0, 0)), 0))
+            cutout.putpixel((1, 0), (*frame.getpixel((1, 0)), 127))
+            cutout.save(output, format="PNG")
             return output.getvalue()
         mock = patch("app.segment_png", side_effect=fake_segment)
         self.backend = mock.start()
         self.addCleanup(mock.stop)
 
     def process(self, station, draft):
-        draft["receipts"] = {position: station.process_shot(dict(
-            draft, position=position, photo=photo))["receipt"]
-            for position, photo in draft["photos"].items()}
+        results = {position: station.process_shot(dict(draft, position=position, photo=photo))
+                   for position, photo in draft["photos"].items()}
+        draft["receipts"] = {position: result["receipt"] for position, result in results.items()}
+        draft["cutouts"] = {position: result["cutout"] for position, result in results.items()}
 
     def test_three_shot_confirmation_and_recovery(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {"SLS_SESSION_ID": ""}):
@@ -61,6 +65,9 @@ class PilotTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Process all"):
                 station.confirm_item(invalid)
             successful_backend = self.backend.side_effect
+            invalid = dict(draft, cutouts=dict(draft["cutouts"], front=draft["cutouts"]["back"]))
+            with self.assertRaisesRegex(ValueError, "Process all"):
+                station.confirm_item(invalid)
             self.backend.side_effect = ValueError("Retry processing")
             with self.assertRaisesRegex(ValueError, "Retry"):
                 station.process_shot(dict(draft, position="front", photo=draft["photos"]["front"]))
@@ -76,7 +83,12 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(rows[0]["number"], opened["number"])
             for key, color in zip(POSITIONS, ["red", "green", "blue"]):
                 with Image.open(rows[0]["photos"][key]) as image:
-                    self.assertEqual(image.getpixel((0, 0)), Image.new("RGB", (1, 1), color).getpixel((0, 0)))
+                    self.assertEqual(image.mode, "RGBA")
+                    self.assertEqual(image.getpixel((0, 0)), (*Image.new("RGB", (1, 1), color).getpixel((0, 0)), 0))
+                    self.assertEqual(image.getpixel((1, 0))[3], 127)
+                    expected = base64.b64decode(draft["cutouts"][key].split(",")[1])
+                    with Image.open(BytesIO(expected)) as approved:
+                        self.assertEqual(image.tobytes(), approved.tobytes())
             draft["id"] = str(uuid4())
             self.assertEqual(station.open_item(draft)["number"], opened["number"] + 1)
             self.process(station, draft)
@@ -110,6 +122,10 @@ class PilotTests(unittest.TestCase):
             manifest = folder / f"ground_truth_{version}.json"
             self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"],
                              ["ochre", "blue"])
+            for path in json.loads(manifest.read_text())["one.mov"]["images"].values():
+                with Image.open(folder / path) as raw:
+                    self.assertEqual(raw.mode, "RGB")
+                    self.assertEqual(raw.getpixel((0, 0)), (255, 0, 0))
             self.assertIn(("color", "ochre"), storage.choices())
             self.assertEqual(storage.pending_exports(), [])
             self.assertEqual(len(storage.list_session("pilot")), 1)

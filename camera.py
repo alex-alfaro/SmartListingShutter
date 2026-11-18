@@ -45,7 +45,7 @@ def camera_preview(functions, *, replay=False):
                    server_functions=functions, apply_default_css=False)
 
 
-def decode_snap(payload):
+def decode_snap(payload, *, cutout=False):
     prefix = "data:image/png;base64,"
     if not isinstance(payload, str) or len(payload) > 24_000_000 or not payload.startswith(prefix):
         raise ValueError("Invalid camera snapshot.")
@@ -54,6 +54,10 @@ def decode_snap(payload):
         with Image.open(BytesIO(raw), formats=["PNG"]) as image:
             if image.width * image.height > 4_000_000:
                 raise ValueError("Use a camera resolution of at most 4 megapixels.")
+            if cutout:
+                if image.mode != "RGBA" or len(set(image.getchannel("A").getextrema())) != 2:
+                    raise ValueError("A nonuniform RGBA garment cutout is required.")
+                return image.copy()
             return image.convert("RGB")
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError("Invalid camera snapshot.") from error

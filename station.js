@@ -165,7 +165,8 @@ function resetDraft() {
 }
 function captureData() {
     const receipts = Object.fromEntries(positions.map(key => [key, processing[key]?.receipt]));
-    return {id: item, session, photos, receipts, category: category.value, colors: palette(),
+    const cutouts = Object.fromEntries(positions.map(key => [key, processing[key]?.cutout]));
+    return {id: item, session, photos, cutouts, receipts, category: category.value, colors: palette(),
         brand: brand.value.trim(), size: size.value.trim()};
 }
 confirm.onclick = async () => {

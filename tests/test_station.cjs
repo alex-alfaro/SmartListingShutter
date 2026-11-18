@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 function setup(replay = false) {
     const node = () => ({value: '', disabled: false, hidden: false, textContent: '',
-        setAttribute() {}, removeAttribute() {}, replaceChildren() {}, append() {}});
+        children: [], setAttribute() {}, removeAttribute() {}, replaceChildren(...values) {this.children = values;}, append(...values) {this.children.push(...values);}});
     const controls = {};
     const slots = ['front', 'label', 'back'].map(position => {
         const image = node(), guide = node();
@@ -31,7 +31,7 @@ function setup(replay = false) {
     vm.runInContext(fs.readFileSync('station.js', 'utf8') + (replay ? '\n' + fs.readFileSync('replay.js', 'utf8') : '') + `
         ready = true;
         category.value = 'dress';
-        globalThis.api = {recordShot, resetDraft, refresh, processPhoto, captureData,
+        globalThis.api = {recordShot, resetDraft, refresh, processPhoto, captureData, renderGallery,
             select: key => {selected = key; refresh();},
             states: () => processing, setCategory: value => {category.value = value; refresh();}};
     `, context);
@@ -60,6 +60,7 @@ for (const replay of [false, true]) test(`front to label to back processing (${r
     assert.equal(ui.requests.length, 3);
     const data = ui.api.captureData();
     assert.equal(data.photos.label, 'raw-label');
+    assert.equal(data.cutouts.label, 'cutout-label');
     assert.equal(data.receipts.label, 'receipt-label');
 });
 
@@ -96,4 +97,17 @@ test('retry reuses frozen raw pixels and duplicate requests are prevented', asyn
     ui.requests[1].resolve({cutout: 'done', receipt: 'proof'});
     await settle();
     assert.equal(ui.api.states().front.state, 'complete');
+});
+
+
+test('gallery renders saved front first with matching secondary views and legacy front', () => {
+    const ui = setup();
+    const row = {number: 12, category: 'dress', colors: [], photos: {back: 'saved-back', label: 'saved-label', front: 'saved-front'}};
+    ui.api.renderGallery([row]);
+    let card = ui.controls['[data-gallery]'].children[0];
+    assert.deepEqual(Array.from(card.children[1].children).slice(0, 3).map(image => image.src), ['saved-front', 'saved-label', 'saved-back']);
+    ui.api.renderGallery([{...row, photos: {front: 'legacy-front'}}]);
+    card = ui.controls['[data-gallery]'].children[0];
+    assert.equal(card.children[1].children[0].src, 'legacy-front');
+    assert.equal(card.children[1].children.length, 2);
 });
