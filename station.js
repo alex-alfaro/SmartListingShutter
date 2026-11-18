@@ -17,6 +17,8 @@ let item = crypto.randomUUID();
 let selected = positions[0];
 // Pending frames stay in the tab until the operator saves them.
 let photos = {};
+let processing = {};
+const retry = find('[data-retry]');
 let timestamps = {};
 let ready = false;
 let saving = false;
@@ -29,19 +31,23 @@ function palette() {
 }
 function refresh() {
     const locked = saving || publicationPending;
-    const count = Object.keys(photos).length;
+    const count = positions.filter(key => processing[key]?.state === 'complete').length;
     for (const slot of slots) {
         const key = slot.dataset.position;
         slot.disabled = locked || frozen;
         slot.setAttribute('aria-pressed', String(key === selected));
         const img = slot.querySelector('img');
-        if (photos[key]) img.src = photos[key];
+        if (photos[key]) img.src = processing[key]?.cutout || photos[key];
         else img.removeAttribute('src');
         img.hidden = !photos[key];
         slot.querySelector('.guide').hidden = !!photos[key];
+        slot.title = processing[key]?.state || 'Empty';
+        slot.querySelector('[data-processing]').textContent = processing[key]?.state || '';
     }
     find('[data-target]').textContent = selected.toUpperCase();
-    find('[data-count]').textContent = count + ' / ' + positions.length + ' photos';
+    find('[data-count]').textContent = count + ' / ' + positions.length + ' cutouts ready';
+    retry.hidden = processing[selected]?.state !== 'failed';
+    retry.disabled = locked;
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
     snap.disabled = !ready || !sourceReady() || locked || frozen;
     category.disabled = brand.disabled = size.disabled = locked;
@@ -50,6 +56,8 @@ function refresh() {
     confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
 function recordShot(url, timestamp) {
+    const position = selected;
+    delete processing[position];
     photos[selected] = url;
     if (clipList) timestamps[selected] = timestamp;
     frozen = true;
@@ -57,6 +65,7 @@ function recordShot(url, timestamp) {
     freeze.hidden = false;
     message.textContent = 'Captured ' + selected + '.';
     refresh();
+    processPhoto(position);
     setTimeout(() => {
         if (!element.isConnected) return;
         freeze.hidden = true;
@@ -66,6 +75,28 @@ function recordShot(url, timestamp) {
         refresh();
     }, 1000);
 }
+async function processPhoto(position) {
+    if (processing[position]?.state === 'processing') return;
+    const shot = {state: 'processing'};
+    processing[position] = shot;
+    message.textContent = 'Processing ' + position + '…';
+    refresh();
+    try {
+        const result = await server.process_shot({session, id: item, position, photo: photos[position]});
+        if (!element.isConnected || processing[position] !== shot) return;
+        if (!result?.cutout || !result?.receipt) throw Error('Incomplete processing response');
+        Object.assign(shot, result, {state: 'complete'});
+        message.textContent = position + ' cutout ready.';
+    } catch {
+        if (!element.isConnected || processing[position] !== shot) return;
+        shot.state = 'failed';
+        message.textContent = 'Could not process ' + position + '. Select it to retry processing or retake.';
+    }
+    refresh();
+}
+retry.onclick = () => {
+    if (!retry.disabled && processing[selected]?.state === 'failed') processPhoto(selected);
+};
 for (const slot of slots) slot.onclick = () => {
     selected = slot.dataset.position;
     refresh();
@@ -127,12 +158,14 @@ function rememberChoice(field, value) {
 function resetDraft() {
     selected = positions[0];
     photos = {};
+    processing = {};
     timestamps = {};
     brand.value = size.value = category.value = '';
     for (const color of colors) color.value = '';
 }
 function captureData() {
-    return {id: item, session, photos, category: category.value, colors: palette(),
+    const receipts = Object.fromEntries(positions.map(key => [key, processing[key]?.receipt]));
+    return {id: item, session, photos, receipts, category: category.value, colors: palette(),
         brand: brand.value.trim(), size: size.value.trim()};
 }
 confirm.onclick = async () => {

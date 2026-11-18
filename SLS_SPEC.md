@@ -9,8 +9,8 @@
 The operator captures one numbered item as a set of front, label, and back photos, in that order. Opening the studio reserves an item number and requests the camera. The dominant upper preview is accompanied by a selectable position rail with placement guides and captured thumbnails.
 
 - **FR-1 Camera.** Request video on load and allow switching among available cameras without clearing the draft. Show the active device name and expose browser-reported settings and capabilities on hover or focus. Support stop/reconnect and explain permission or device failures.
-- **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. All scene content is accepted; the pilot bypasses masks and inference. Technical format and size limits still apply.
-- **FR-4–5 Metadata and review.** Choose a shape from the category dropdown and up to two suggested or free-text colors. Brand and size accept one suggested or free-text value each. Seed common German-market children’s brands and height-based sizes and retain new values on save. Enable confirmation when all configured positions and required metadata are present. Allow role selection and retakes until confirmation.
+- **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. Process each frozen frame once through the approved BiRefNet boundary and display its cutout. Show per-position progress and allow retry of the same raw pixels or retake on failure. Technical format and size limits still apply.
+- **FR-4–5 Metadata and review.** Choose a shape from the category dropdown and up to two suggested or free-text colors. Brand and size accept one suggested or free-text value each. Seed common German-market children’s brands and height-based sizes and retain new values on save. Enable confirmation when all current configured positions have successful cutouts and required metadata is present. Verify processing receipts against the current raw frames at confirmation. Allow role selection and retakes until confirmation.
 - **FR-6 Persistence.** Save all photos and metadata atomically on explicit confirmation, then start the next numbered item. Show a read-only session gallery newest first, with the front as the main image, secondary shots, and metadata pills. Preserve historical front-only listings.
 - **FR-7 Extension.** Position definitions drive selection, completion, storage and gallery presentation. Future model integration operates on snapped frames.
 - **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Persist photos on confirmation. Do not log image contents or use them for training. Development evaluation may retain separately recorded source recordings as described below.
@@ -77,7 +77,7 @@ Representative recorded failures include C's missing top in `0030-front`, B's ga
 
 Apply the aligned grayscale mask directly as alpha while retaining every frozen RGB pixel. Preserve soft alpha values, internal openings, fabric color and readable label text. Frame-edge contact is allowed, including label close-ups. Missing, wrong-mode, misaligned, empty or uniform masks produce an explicit retry error. GPU initialization and inference errors also produce retry errors, and failed initialization can be attempted again. The existing sample review path shares the alpha-compositing checks.
 
-The caller owns persistence of the resulting PNG. Live/replay Snap and Retake wiring is tracked in A4-22 and confirmed cutout storage in A4-23.
+The caller owns persistence of the resulting PNG. Live/replay Snap and Retake call this boundary in A4-22. Confirmed cutout storage is tracked in A4-23.
 
 ### Model-enabled acceptance criteria
 
@@ -101,3 +101,7 @@ The caller owns persistence of the resulting PNG. Live/replay Snap and Retake wi
 - What export format or shop integration is needed after the MVP?
 
 Resolve these with the product owner before they materially constrain implementation. Until then, prefer local-first storage, a small editable category list, one replaceable inference boundary, and manual Snap.
+
+### Snap and Retake processing (A4-22)
+
+Live capture and development replay share per-position processing state. A retake replaces its state and raw frame. Responses are applied only while their original state is still current, so retakes, new items and recording changes discard stale results. Metadata edits operate independently of inference. Retry reuses the frozen raw frame. Preserve raw stills and timestamps for the existing development ground-truth export. Processing receipts bind successful inference to raw pixels, position, item and session for the lifetime of the app process. After an app restart, reload and recapture pending frames. Processed gallery persistence follows in A4-23.

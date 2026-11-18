@@ -16,6 +16,20 @@ from workflow import POSITIONS
 
 
 class PilotTests(unittest.TestCase):
+    def setUp(self):
+        def fake_segment(frame, position):
+            output = BytesIO()
+            frame.convert("RGBA").save(output, format="PNG")
+            return output.getvalue()
+        mock = patch("app.segment_png", side_effect=fake_segment)
+        self.backend = mock.start()
+        self.addCleanup(mock.stop)
+
+    def process(self, station, draft):
+        draft["receipts"] = {position: station.process_shot(dict(
+            draft, position=position, photo=photo))["receipt"]
+            for position, photo in draft["photos"].items()}
+
     def test_three_shot_confirmation_and_recovery(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {"SLS_SESSION_ID": ""}):
             storage = ListingStorage(root)
@@ -34,9 +48,27 @@ class PilotTests(unittest.TestCase):
                 buffer = BytesIO()
                 Image.new("RGB", (8, 8), color).save(buffer, format="PNG")
                 draft["photos"][key] = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+            self.process(station, draft)
             draft.update(brand="Testmarke", size="98/104")
+            calls = self.backend.call_count
+            invalid = dict(draft, receipts={})
+            with self.assertRaisesRegex(ValueError, "Process all"):
+                station.confirm_item(invalid)
+            invalid = dict(draft, id=str(uuid4()))
+            with self.assertRaisesRegex(ValueError, "Process all"):
+                station.confirm_item(invalid)
+            invalid = dict(draft, photos=dict(draft["photos"], front=draft["photos"]["back"]))
+            with self.assertRaisesRegex(ValueError, "Process all"):
+                station.confirm_item(invalid)
+            successful_backend = self.backend.side_effect
+            self.backend.side_effect = ValueError("Retry processing")
+            with self.assertRaisesRegex(ValueError, "Retry"):
+                station.process_shot(dict(draft, position="front", photo=draft["photos"]["front"]))
+            self.backend.side_effect = successful_backend
+            calls = self.backend.call_count
             station.confirm_item(draft)
             station.confirm_item(draft)
+            self.assertEqual(self.backend.call_count, calls)
             rows = ListingStorage(root).list_session("pilot")
             self.assertEqual((rows[0]["brand"], rows[0]["size"]), ("Testmarke", "98/104"))
             self.assertIn(("brand", "Testmarke"), storage.choices())
@@ -47,6 +79,7 @@ class PilotTests(unittest.TestCase):
                     self.assertEqual(image.getpixel((0, 0)), Image.new("RGB", (1, 1), color).getpixel((0, 0)))
             draft["id"] = str(uuid4())
             self.assertEqual(station.open_item(draft)["number"], opened["number"] + 1)
+            self.process(station, draft)
             station.confirm_item(draft)
             self.assertEqual(storage.list_session("pilot")[0]["id"], draft["id"])
 
@@ -69,6 +102,7 @@ class PilotTests(unittest.TestCase):
                                               base64.b64encode(frame.getvalue()).decode()),
                          folder="dataset1", name="one.mov", timestamps=dict.fromkeys(POSITIONS, 1))
             version = station.open_item(draft)["version"]
+            self.process(station, draft)
             with patch("ground_truth.export_recording", side_effect=OSError("disk full")):
                 self.assertTrue(station.confirm_item(draft)["ground_truth_pending"])
             self.assertEqual(ListingStorage(root).pending_exports(), [("pilot", "dataset1", "one.mov")])
@@ -80,6 +114,7 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(storage.pending_exports(), [])
             self.assertEqual(len(storage.list_session("pilot")), 1)
             redo = dict(draft, id=str(uuid4()), colors=["teal"])
+            self.process(station, redo)
             station.confirm_item(redo)
             station.confirm_item(draft)
             self.assertEqual(json.loads(manifest.read_text())["one.mov"]["metadata"]["colors"], ["teal"])
@@ -88,6 +123,7 @@ class PilotTests(unittest.TestCase):
             second = dict(draft, session="second", id=str(uuid4()), colors=["red"])
             second_version = station.open_item(second)["version"]
             self.assertNotEqual(second_version, version)
+            self.process(station, second)
             station.confirm_item(second)
             self.assertEqual(manifest.read_bytes(), first_version)
             self.assertEqual(ListingStorage(root).session_version("pilot"), version)
