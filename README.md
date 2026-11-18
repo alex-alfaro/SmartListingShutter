@@ -31,7 +31,7 @@ On startup and camera switch, the studio requests native video up to 2560 × 144
 
 Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
 
-Confirmed photos live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
+Confirmed cutouts and replay-only raw stills live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
 Run the Python suite above and `node --test tests/test_camera.cjs`. For physical acceptance, verify camera permission, negotiated dimensions against a saved PNG, switching between connected cameras, framing and retakes for each position, confirmation, gallery ordering, and camera release on the Windows/Vivaldi/C920e workstation.
 
@@ -66,7 +66,7 @@ with Path("garment-label.png").open("xb") as output:
 
 The output retains the frozen source's original dimensions and RGB values. The aligned grayscale mask becomes alpha directly, preserving soft edges, internal holes and label text. Masks may touch any image border. Missing masks, wrong dimensions or mode, and empty or uniform masks raise a retry-oriented `ValueError`. Model initialization or inference failures also raise `ValueError`, retaining the underlying exception for diagnosis. Install the pinned dependencies and checkpoint and ensure CUDA is available before retrying initialization failures.
 
-Tests can inject a local `backend(image, position)` callable returning a Pillow `L` mask. It receives a disposable RGB copy with metadata cleared. Snap and Retake use this boundary in A4-22. Confirmed cutout persistence is tracked in A4-23.
+Tests can inject a local `backend(image, position)` callable returning a Pillow `L` mask. It receives a disposable RGB copy with metadata cleared. Snap and Retake use this boundary in A4-22. Confirmation persists all three approved RGBA cutouts atomically.
 
 ## Standalone mask benchmark
 
@@ -124,6 +124,6 @@ The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all thre
 
 ## Snap processing
 
-Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. The first shot loads the CUDA model. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
+Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. The first shot loads the CUDA model. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, approved cutout bytes, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
 
-Raw stills remain available for development ground-truth export and current gallery storage. Processed gallery persistence is tracked in A4-23. Run `node --test tests/test_station.cjs` for live/replay processing, retry and stale-response regression coverage.
+Confirmation stores the approved front, label and back as RGBA PNGs. The gallery shows the saved front as primary and label/back as secondary views, including after reload or restart. In development mode, separate raw RGB stills are committed with the cutouts and used for ground-truth export and publication retries. Live capture persists the cutouts. Legacy listings retain their existing photos, including front-only entries. Run `node --test tests/test_station.cjs` for live/replay processing, retry and stale-response regression coverage.

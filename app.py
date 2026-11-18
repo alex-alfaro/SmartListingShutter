@@ -22,9 +22,9 @@ def create_app(storage=None, *, replay=False):
     storage = storage or ListingStorage()
     processing_key = secrets.token_bytes(32)
 
-    def receipt(data, position, photo):
+    def receipt(data, position, photo, cutout):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
-        fields = [session, data["id"], position, photo]
+        fields = [session, data["id"], position, photo, cutout]
         return hmac.new(processing_key, repr(fields).encode(), hashlib.sha256).hexdigest()
 
     def process_shot(data):
@@ -33,8 +33,8 @@ def create_app(storage=None, *, replay=False):
             raise ValueError("Unknown capture position.")
         frame = decode_snap(data["photo"])
         png = segment_png(frame, position)
-        return dict(cutout="data:image/png;base64," + base64.b64encode(png).decode(),
-                    receipt=receipt(data, position, data["photo"]))
+        cutout = "data:image/png;base64," + base64.b64encode(png).decode()
+        return dict(cutout=cutout, receipt=receipt(data, position, data["photo"], cutout))
 
     def open_item(data):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
@@ -59,12 +59,18 @@ def create_app(storage=None, *, replay=False):
     def confirm_item(data):
         if set(data["photos"]) != set(POSITIONS):
             raise ValueError("Capture all positions first.")
+        cutouts = data.get("cutouts", {})
+        if set(cutouts) != set(POSITIONS):
+            raise ValueError("Process all current cutouts before confirmation.")
         for position, photo in data["photos"].items():
             proof = data.get("receipts", {}).get(position, "")
-            if not isinstance(proof, str) or not hmac.compare_digest(proof, receipt(data, position, photo)):
+            if not isinstance(proof, str) or not hmac.compare_digest(proof, receipt(data, position, photo, cutouts[position])):
                 raise ValueError("Process all current photos successfully before confirmation. Retry processing.")
         validate_review(data["category"], data["colors"])
-        photos = {key: decode_snap(value) for key, value in data["photos"].items()}
+        raw_photos = {key: decode_snap(value) for key, value in data["photos"].items()}
+        photos = {key: decode_snap(value, cutout=True) for key, value in cutouts.items()}
+        if any(photos[key].size != raw_photos[key].size for key in POSITIONS):
+            raise ValueError("Cutouts must match their raw frame dimensions.")
         recording = None
         if replay:
             recording = (data["folder"], data["name"], data["timestamps"])
@@ -72,7 +78,8 @@ def create_app(storage=None, *, replay=False):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
         item = storage.save_item(data["id"], session,
                                  data["category"], data["colors"], photos,
-                                 data.get("brand", "").strip(), data.get("size", "").strip(), recording)
+                                 data.get("brand", "").strip(), data.get("size", "").strip(), recording,
+                                 raw_photos=raw_photos if replay else None)
         if replay:
             try:
                 storage.publish_ground_truth(session, data["folder"], data["name"])

@@ -33,6 +33,9 @@ class ListingStorage:
             db.execute("""CREATE TABLE IF NOT EXISTS item_photos (
                 id TEXT NOT NULL, position TEXT NOT NULL, filename TEXT NOT NULL,
                 PRIMARY KEY(id, position))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS item_raw_photos (
+                id TEXT NOT NULL, position TEXT NOT NULL, filename TEXT NOT NULL,
+                PRIMARY KEY(id, position))""")
             columns = {row[1] for row in db.execute("PRAGMA table_info(listings)")}
             for column in ("brand", "size"):
                 if column not in columns:
@@ -57,6 +60,7 @@ class ListingStorage:
                 db.execute("DROP TABLE old_pending_ground_truth")
             managed = {row[0] for row in db.execute("SELECT front_image_path FROM listings")}
             managed.update(row[0] for row in db.execute("SELECT filename FROM item_photos"))
+            managed.update(row[0] for row in db.execute("SELECT filename FROM item_raw_photos"))
             for path in self.images.glob("*.png"):
                 if path.name not in managed:
                     path.unlink()
@@ -100,15 +104,27 @@ class ListingStorage:
         timestamp = datetime.fromisoformat(start).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
         return f"{timestamp}_{number}"
 
-    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size="", recording=None):
+    def save_item(self, listing_id, session_id, category, colors, photos, brand="", size="", recording=None,
+                  *, raw_photos=None):
         if set(photos) != set(POSITIONS):
             raise ValueError("Capture every position before confirming.")
         validate_review(category, colors)
+        if recording and raw_photos is None:
+            raise ValueError("Replay captures require raw photos for ground-truth export.")
+        for photo in photos.values():
+            if photo.mode != "RGBA" or len(set(photo.getchannel("A").getextrema())) != 2:
+                raise ValueError("A nonuniform RGBA garment cutout is required for every position.")
+        if raw_photos is not None:
+            if not recording or set(raw_photos) != set(POSITIONS):
+                raise ValueError("Raw photos require a complete replay capture.")
+            if any(raw_photos[key].mode != "RGB" or raw_photos[key].size != photos[key].size for key in POSITIONS):
+                raise ValueError("Raw photos must match cutout dimensions.")
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size, recording)
+        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size, recording, raw_photos)
 
-    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None):
+    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None,
+                     raw_photos=None):
         db = self._connect()
         written = []
         try:
@@ -119,15 +135,18 @@ class ListingStorage:
                     raise ValueError("This capture belongs to another session.")
                 return listing_id
             # Exclusive creation prevents overwriting any existing asset.
-            for position, photo in photos.items():
+            assets = [(position, photo, "item_photos", "") for position, photo in photos.items()]
+            assets.extend((position, photo, "item_raw_photos", "-raw")
+                          for position, photo in (raw_photos or {}).items())
+            for position, photo, table, kind in assets:
                 suffix = "" if position == "front" else f"-{position}"
-                path = self.images / f"{listing_id}{suffix}.png"
+                path = self.images / f"{listing_id}{kind}{suffix}.png"
                 with path.open("xb") as output:
                     written.append(path)
                     photo.save(output, format="PNG")
                     output.flush()
                     os.fsync(output.fileno())
-                db.execute("INSERT INTO item_photos VALUES (?,?,?)",
+                db.execute(f"INSERT INTO {table} VALUES (?,?,?)",
                            (listing_id, position, path.name))
             now = datetime.now(timezone.utc).isoformat()
             db.execute("""INSERT INTO listings (id, session_id, status, category, colors,
@@ -177,6 +196,11 @@ class ListingStorage:
                 listing_id, times, shape, colors, brand, size = row
                 photos = {pos: self.images / filename for pos, filename in db.execute(
                     "SELECT position, filename FROM item_photos WHERE id=?", (listing_id,))}
+                raw = {pos: self.images / filename for pos, filename in db.execute(
+                    "SELECT position, filename FROM item_raw_photos WHERE id=?", (listing_id,))}
+                # Jobs saved before cutout persistence reference the original item photos.
+                if raw:
+                    photos = raw
                 export_recording(self.root, folder, name, photos, json.loads(times),
                                  dict(shape=shape, colors=json.loads(colors), brand=brand, size=size),
                                  self.session_version(session_id))

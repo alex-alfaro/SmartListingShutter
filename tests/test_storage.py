@@ -12,6 +12,7 @@ from PIL import Image
 from inference import predict, sample
 from storage import ListingStorage
 from workflow import confirm, edit, snap
+from workflow import POSITIONS
 
 
 class StorageTests(unittest.TestCase):
@@ -97,3 +98,36 @@ class StorageTests(unittest.TestCase):
         upgraded = ListingStorage(self.temp.name)
         self.assertEqual(upgraded.pending_exports(), [("original", "videos", "old.mp4")])
         self.assertRegex(upgraded.session_version("original"), r"^20261101T093000\.000000Z_\d+$")
+
+    def test_three_cutouts_and_raws_are_atomic_and_survive_restart(self):
+        photos = {key: self.review.image.copy() for key in POSITIONS}
+        raw = {key: image.convert("RGB") for key, image in photos.items()}
+        recording = ("dataset1", "one.mov", dict.fromkeys(POSITIONS, 1))
+        def save():
+            return self.storage.save_item(self.review.id, "session", "top", [], photos,
+                                          recording=recording, raw_photos=raw)
+        with patch.object(raw["back"], "save", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                save()
+        self.assertEqual(list(self.storage.images.glob("*.png")), [])
+        self.assertEqual(self.storage.list_session("session"), [])
+        self.assertEqual(self.storage.pending_exports(), [])
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(lambda _: save(), range(3)))
+        restarted = ListingStorage(self.temp.name)
+        self.assertEqual(len(list(restarted.images.glob("*.png"))), 6)
+        row = restarted.list_session("session")[0]
+        for position, path in row["photos"].items():
+            with Image.open(path) as image:
+                self.assertEqual(image.mode, "RGBA")
+                self.assertEqual(image.tobytes(), photos[position].tobytes())
+        self.assertEqual(len(restarted.pending_exports()), 1)
+
+    def test_legacy_front_only_without_position_records(self):
+        confirm(self.review, "legacy", self.storage)
+        with closing(self.storage._connect()) as db, db:
+            db.execute("DELETE FROM item_photos")
+        restarted = ListingStorage(self.temp.name)
+        row = restarted.list_session("legacy")[0]
+        self.assertEqual(row["photos"], {"front": row["front_image_path"]})
+        self.assertTrue(Path(row["photos"]["front"]).exists())
