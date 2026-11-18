@@ -1,0 +1,442 @@
+{
+  "schema_version": 1,
+  "seed": 24,
+  "size_options": [
+    "44",
+    "50",
+    "56",
+    "62",
+    "68",
+    "74",
+    "80",
+    "86",
+    "92",
+    "98",
+    "104",
+    "110",
+    "116",
+    "122",
+    "128",
+    "134",
+    "140",
+    "146",
+    "152",
+    "158",
+    "164",
+    "170",
+    "176",
+    "86/92",
+    "98/104"
+  ],
+  "garments": [
+    {
+      "id": "local-PXL_20261110_085531498",
+      "group_id": "dataset1/PXL_20261110_085531498.mp4",
+      "split": "held-out",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed front, label and back. One laid-out garment; label may include fingers. Annotations corrected against visible pixels rather than copied from replay form.",
+      "provenance": {
+        "kind": "local",
+        "dataset": "dataset1",
+        "version": "ground_truth_20261118T090211.687863Z_4.json",
+        "source": "PXL_20261110_085531498.mp4",
+        "use_terms": "Owner-provided local development recordings; local evaluation only",
+        "manifest_sha256": "08c0a8bc5f2ecd70c2473439fce8e5a3d366cbc896b5522ff22eaad1bd2c0d00"
+      },
+      "annotations": {
+        "category": "shorts",
+        "colors": [
+          "grey"
+        ],
+        "brand": "nickelodeon",
+        "size": [
+          "86/92"
+        ],
+        "patterns": [],
+        "prints": [
+          "Paw Patrol",
+          "Skye",
+          "Everest"
+        ]
+      },
+      "ocr_evidence": "nickelodeon; 86/92",
+      "views": {
+        "front": {
+          "source": "data/dataset1/ground_truth_images/0c3ccdc3260058456b16856ff58fc5de2463c7f48825a12bf91f8fbdecc30412.png",
+          "source_sha256": "0c3ccdc3260058456b16856ff58fc5de2463c7f48825a12bf91f8fbdecc30412",
+          "timestamp_seconds": 2.357973
+        },
+        "label": {
+          "source": "data/dataset1/ground_truth_images/2d02c5ca6b0237ffbc1dd9f97716843531865c02970bd4ccad7f674637ecb37b.png",
+          "source_sha256": "2d02c5ca6b0237ffbc1dd9f97716843531865c02970bd4ccad7f674637ecb37b",
+          "timestamp_seconds": 9.613869
+        },
+        "back": {
+          "source": "data/dataset1/ground_truth_images/290ac4d0e30a67aa38f138cea9c12e78959e14ae8f588a89d68d1b1bcef33d6d.png",
+          "source_sha256": "290ac4d0e30a67aa38f138cea9c12e78959e14ae8f588a89d68d1b1bcef33d6d",
+          "timestamp_seconds": 17.769911
+        }
+      }
+    },
+    {
+      "id": "local-PXL_20261110_084100043",
+      "group_id": "dataset1/PXL_20261110_084100043.mp4",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed front, label and back. One laid-out garment; label may include fingers. Annotations corrected against visible pixels rather than copied from replay form.",
+      "provenance": {
+        "kind": "local",
+        "dataset": "dataset1",
+        "version": "ground_truth_20261118T090211.687863Z_4.json",
+        "source": "PXL_20261110_084100043.mp4",
+        "use_terms": "Owner-provided local development recordings; local evaluation only",
+        "manifest_sha256": "08c0a8bc5f2ecd70c2473439fce8e5a3d366cbc896b5522ff22eaad1bd2c0d00"
+      },
+      "annotations": {
+        "category": "trousers/leggings",
+        "colors": [
+          "blue"
+        ],
+        "brand": "Topolino",
+        "size": [
+          "98/104"
+        ],
+        "patterns": [],
+        "prints": []
+      },
+      "ocr_evidence": "topolino; 98/104",
+      "views": {
+        "front": {
+          "source": "data/dataset1/ground_truth_images/6bc21c279769f8f6669308192b1d41884b2e3e65949b9f595ffde3edaf3161ae.png",
+          "source_sha256": "6bc21c279769f8f6669308192b1d41884b2e3e65949b9f595ffde3edaf3161ae",
+          "timestamp_seconds": 3.098193
+        },
+        "label": {
+          "source": "data/dataset1/ground_truth_images/3e6c08819de737cd8403e9fae2f0fbebc00596c35d5759e9a5ed110d589b2b9c.png",
+          "source_sha256": "3e6c08819de737cd8403e9fae2f0fbebc00596c35d5759e9a5ed110d589b2b9c",
+          "timestamp_seconds": 10.774786
+        },
+        "back": {
+          "source": "data/dataset1/ground_truth_images/a213d2aba0ccbdbf6fa0e8270e38019320afde1451356bc0ef849220c42ca633.png",
+          "source_sha256": "a213d2aba0ccbdbf6fa0e8270e38019320afde1451356bc0ef849220c42ca633",
+          "timestamp_seconds": 24.574937
+        }
+      }
+    },
+    {
+      "id": "local-PXL_20261110_094425778",
+      "group_id": "dataset1/PXL_20261110_094425778.mp4",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed front, label and back. One laid-out garment; label may include fingers. Annotations corrected against visible pixels rather than copied from replay form.",
+      "provenance": {
+        "kind": "local",
+        "dataset": "dataset1",
+        "version": "ground_truth_20261118T090211.687863Z_4.json",
+        "source": "PXL_20261110_094425778.mp4",
+        "use_terms": "Owner-provided local development recordings; local evaluation only",
+        "manifest_sha256": "08c0a8bc5f2ecd70c2473439fce8e5a3d366cbc896b5522ff22eaad1bd2c0d00"
+      },
+      "annotations": {
+        "category": "sweater/sweatshirt",
+        "colors": [
+          "grey"
+        ],
+        "brand": null,
+        "size": [
+          "92"
+        ],
+        "patterns": [],
+        "prints": [
+          "fox"
+        ]
+      },
+      "ocr_evidence": "Gr. 92; brand partly obscured",
+      "views": {
+        "front": {
+          "source": "data/dataset1/ground_truth_images/5b35f4ca962cc222d9a503e6f681d006c86437fbbb9483b7e04ef085c73d48cc.png",
+          "source_sha256": "5b35f4ca962cc222d9a503e6f681d006c86437fbbb9483b7e04ef085c73d48cc",
+          "timestamp_seconds": 1.774322
+        },
+        "label": {
+          "source": "data/dataset1/ground_truth_images/504554f4d774cebaf9c871b8c299d6d1037488f18d964ecbe7e0431cdb1f3e65.png",
+          "source_sha256": "504554f4d774cebaf9c871b8c299d6d1037488f18d964ecbe7e0431cdb1f3e65",
+          "timestamp_seconds": 10.472781
+        },
+        "back": {
+          "source": "data/dataset1/ground_truth_images/78a868b017f979212b6c91a79d2117de329c3a39cbfc6ada4318dff9fee0e8d0.png",
+          "source_sha256": "78a868b017f979212b6c91a79d2117de329c3a39cbfc6ada4318dff9fee0e8d0",
+          "timestamp_seconds": 22.414111
+        }
+      }
+    },
+    {
+      "id": "local-PXL_20261110_111048443",
+      "group_id": "dataset1/PXL_20261110_111048443.mp4",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed front, label and back. One laid-out garment; label may include fingers. Annotations corrected against visible pixels rather than copied from replay form.",
+      "provenance": {
+        "kind": "local",
+        "dataset": "dataset1",
+        "version": "ground_truth_20261118T090211.687863Z_4.json",
+        "source": "PXL_20261110_111048443.mp4",
+        "use_terms": "Owner-provided local development recordings; local evaluation only",
+        "manifest_sha256": "08c0a8bc5f2ecd70c2473439fce8e5a3d366cbc896b5522ff22eaad1bd2c0d00"
+      },
+      "annotations": {
+        "category": "trousers/leggings",
+        "colors": [
+          "grey"
+        ],
+        "brand": "Alana",
+        "size": [
+          "92"
+        ],
+        "patterns": [],
+        "prints": []
+      },
+      "ocr_evidence": "Gr. 92; ALANA",
+      "views": {
+        "front": {
+          "source": "data/dataset1/ground_truth_images/9517545c04cf3dde964916d570a4e2acf7031914fa45d88beacc72ce7d843efd.png",
+          "source_sha256": "9517545c04cf3dde964916d570a4e2acf7031914fa45d88beacc72ce7d843efd",
+          "timestamp_seconds": 2.088369
+        },
+        "label": {
+          "source": "data/dataset1/ground_truth_images/fc7f0fe4d7bf93412c29c015be0e93b9ce0170f6acbbf99d1f3e65f988154034.png",
+          "source_sha256": "fc7f0fe4d7bf93412c29c015be0e93b9ce0170f6acbbf99d1f3e65f988154034",
+          "timestamp_seconds": 9.06621
+        },
+        "back": {
+          "source": "data/dataset1/ground_truth_images/743fbcc71bb52689f6f0de022eefaaa4f44c95f06d7c74cc3d3af35235712ab4.png",
+          "source_sha256": "743fbcc71bb52689f6f0de022eefaaa4f44c95f06d7c74cc3d3af35235712ab4",
+          "timestamp_seconds": 14.812399
+        }
+      }
+    },
+    {
+      "id": "public-42419",
+      "group_id": "fashion-product-images-small/42419",
+      "split": "held-out",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/42419.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "top",
+        "colors": [
+          "white",
+          "green"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": [
+          "floral"
+        ],
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/42419.jpg",
+          "source_sha256": "88a479d306d07a8b5c1fb904679490c5315dc2a1ef79391667af11eea2706d68"
+        }
+      }
+    },
+    {
+      "id": "public-4729",
+      "group_id": "fashion-product-images-small/4729",
+      "split": "held-out",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/4729.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "t-shirt",
+        "colors": [
+          "green"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": [],
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/4729.jpg",
+          "source_sha256": "af1564b386df6bab0cdef034095031309144074e03b95d782aa7af52d57ccb3e"
+        }
+      }
+    },
+    {
+      "id": "public-38630",
+      "group_id": "fashion-product-images-small/38630",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/38630.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "t-shirt",
+        "colors": [
+          "purple"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": [],
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/38630.jpg",
+          "source_sha256": "27f3068dfe7c313b2a0fef4b805754f8b18d94a578bd4b53d00d495bd23d7d8b"
+        }
+      }
+    },
+    {
+      "id": "public-2288",
+      "group_id": "fashion-product-images-small/2288",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/2288.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "t-shirt",
+        "colors": [
+          "black"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": null,
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/2288.jpg",
+          "source_sha256": "c35d659c4e00e7238e173ab0147a44fbbd3353313760e50e53bd19e70066687e"
+        }
+      }
+    },
+    {
+      "id": "public-34009",
+      "group_id": "fashion-product-images-small/34009",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/34009.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "top",
+        "colors": [
+          "black"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": [],
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/34009.jpg",
+          "source_sha256": "f677a2eb6e5e94e11c42ddc8f64efd35e8fadb4c1031a57a231cc50a6df0224e"
+        }
+      }
+    },
+    {
+      "id": "public-8322",
+      "group_id": "fashion-product-images-small/8322",
+      "split": "tuning",
+      "single_garment": true,
+      "reviewer": "Codex visual review 2026-11-18",
+      "review_notes": "Reviewed original 60x80 isolated product image. Exactly one garment and no model/outfit. Fine print identities unscored at this resolution. No label view.",
+      "provenance": {
+        "kind": "public",
+        "dataset": "Fashion Product Images (Small)",
+        "version": "Kaggle version 1",
+        "source": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+        "use_terms": "MIT as declared by publisher Kaggle dataset metadata, retrieved 2026-11-18; source images retained locally",
+        "archive_member": "images/8322.jpg",
+        "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a"
+      },
+      "annotations": {
+        "category": "top",
+        "colors": [
+          "blue"
+        ],
+        "brand": null,
+        "size": [
+          "unknown"
+        ],
+        "patterns": [],
+        "prints": null
+      },
+      "ocr_evidence": "",
+      "views": {
+        "front": {
+          "source": "data/metadata-dataset-sources/8322.jpg",
+          "source_sha256": "e8064dad1efb92c6cbe6b56ec383765ef2b7e3b7b8734a6970a01353d4f74f60"
+        }
+      }
+    }
+  ]
+}
