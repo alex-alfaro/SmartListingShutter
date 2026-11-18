@@ -4,6 +4,10 @@ A local workstation app for turning children's clothing captures into worker-rev
 
 [SLS_SPEC.md](SLS_SPEC.md) defines the requirements. Track implementation in [Linear](https://linear.app/a4-projects/project/smartlistingshutter-mvp-8954b036cb7a).
 
+## Next milestone — searchable metadata
+
+A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 prepares the benchmark dataset of images and reviewed expected metadata. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. These implementation steps are pending. The current studio uses manually reviewed metadata.
+
 ## Development
 
 On Windows, create an isolated environment from the repository root:
