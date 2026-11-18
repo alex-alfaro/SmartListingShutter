@@ -116,7 +116,11 @@ class StorageTests(unittest.TestCase):
             list(pool.map(lambda _: save(), range(3)))
         restarted = ListingStorage(self.temp.name)
         self.assertEqual(len(list(restarted.images.glob("*.png"))), 6)
+        self.assertEqual({path.name for path in restarted.images.glob("*.png")},
+                         {f"{self.review.id}{kind}-{position}.png"
+                          for kind in ("", "-raw") for position in POSITIONS})
         row = restarted.list_session("session")[0]
+        self.assertEqual(Path(row["front_image_path"]).name, f"{self.review.id}-front.png")
         for position, path in row["photos"].items():
             with Image.open(path) as image:
                 self.assertEqual(image.mode, "RGBA")
@@ -125,8 +129,13 @@ class StorageTests(unittest.TestCase):
 
     def test_legacy_front_only_without_position_records(self):
         confirm(self.review, "legacy", self.storage)
+        # Reproduce historical filenames and metadata before the suffix change.
+        (self.storage.images / f"{self.review.id}-front.png").rename(
+            self.storage.images / f"{self.review.id}.png")
         with closing(self.storage._connect()) as db, db:
             db.execute("DELETE FROM item_photos")
+            db.execute("UPDATE listings SET front_image_path=? WHERE id=?",
+                       (f"{self.review.id}.png", self.review.id))
         restarted = ListingStorage(self.temp.name)
         row = restarted.list_session("legacy")[0]
         self.assertEqual(row["photos"], {"front": row["front_image_path"]})

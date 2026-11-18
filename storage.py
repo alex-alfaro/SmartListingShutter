@@ -139,7 +139,7 @@ class ListingStorage:
             assets.extend((position, photo, "item_raw_photos", "-raw")
                           for position, photo in (raw_photos or {}).items())
             for position, photo, table, kind in assets:
-                suffix = "" if position == "front" else f"-{position}"
+                suffix = f"-{position}"
                 path = self.images / f"{listing_id}{kind}{suffix}.png"
                 with path.open("xb") as output:
                     written.append(path)
@@ -153,7 +153,7 @@ class ListingStorage:
                        front_image_path, created_at, updated_at, suggestions, brand, size)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (
                 listing_id, session_id, "confirmed", category,
-                json.dumps(colors), f"{listing_id}.png", now, now,
+                json.dumps(colors), f"{listing_id}-front.png", now, now,
                 json.dumps(suggestions), brand, size,
             ))
             choices = [("brand", brand), ("size", size)] + [("color", color) for color in colors]
