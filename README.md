@@ -161,6 +161,28 @@ Judgments save in browser local storage when available. Export JSON regularly, e
 
 The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all three positions because it handles difficult edges better and produces sharper edges. Items will be captured on a hanger or flat surface with no humans in frame, so hand removal is outside the acceptance requirements. The exact evaluated settings, runtime trade-offs, partial held-out ratings and representative failures are recorded in `SLS_SPEC.md`. Earlier review exports used a combined hands/background criterion and retain their historical ratings.
 
+## Metadata model comparison
+
+A4-25 evaluates Qwen3-VL-4B, Qwen3-VL-8B in NF4 and Fashion Florence against the A4-24 dataset. Run from the repository root in the pinned CUDA environment. Downloading model assets requires internet access and about 26 GB of disk space. Inference uses local files.
+
+The completed comparison selected Qwen3-VL-8B in NF4 for A4-27's editable suggestions. It achieved 5/7 held-out category matches and 7/7 size matches, with ten field corrections across 38 annotated fields. Print hierarchy and character recognition need review. The selected configuration and full trade-offs are recorded in `METADATA_BENCHMARK_REPORT.md`.
+
+```powershell
+.\.venv-benchmark\Scripts\python.exe -m pip install -r requirements-benchmark.txt
+.\.venv-benchmark\Scripts\python.exe metadata_assets.py
+.\.venv-benchmark\Scripts\python.exe metadata_benchmark.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --candidate qwen4b --split tuning --limit 1 --output data/metadata-benchmarks/smoke-new
+.\.venv-benchmark\Scripts\python.exe compare_metadata.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split tuning --output data/metadata-benchmarks/tuning-new
+.\.venv-benchmark\Scripts\python.exe compare_metadata.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split held-out --output data/metadata-benchmarks/held-out-new --segmentation-manifest data/dataset1/ground_truth_20261118T090211.687863Z_4.json
+```
+
+Review tuning results and freeze the configuration before evaluating held-out garments. The runner groups repeated captures by garment, preferring the owner's offline annotations for the recaptured fox sweatshirt. Each model receives only prepared image pixels, capture positions and the shared schema/options. Source filenames and annotations stay outside inference. Images are cropped to their alpha bounds, composited on white and resized proportionally to at most 1024 pixels per side. Qwen receives all garment views together. Florence processes each view separately with its fashion prompt or label OCR task.
+
+Each worker saves checkpoint, dataset and code hashes, dependency versions, prompts and settings in `config.json`. Results include raw outputs, predictions, positions, explicit errors, preparation/inference time and peak PyTorch memory. `predictions.jsonl` is flushed after each garment. Repeat the exact worker command to resume after interruption. Changed configurations require a new output directory. The comparison wrapper requires a fresh directory, records device-wide memory every 50 ms and runs each candidate in a separate process. The optional segmentation manifest tests BiRefNet between metadata workers and after the final worker.
+
+`scores.json` contains exact field accuracy, set precision/recall/F1, coverage and denominators, split/local/public breakdowns and readable-label cases. Missing predictions count as correction-required. `corrections.json` lists field differences for review. Print false positives measure disagreements with reviewed labels and need visual review before classifying them as unsupported identities. OCR character error rate uses the owner's verbatim size-label references. Legacy replay evidence combines brand and size in prose and is excluded from that CER denominator. Brand and matched-size accuracy cover all annotated records. Correction counts estimate fields requiring editing, with no measured human editing time.
+
+Fashion Florence has a broad fashion-tag schema. Its unsupported brand, pattern and print fields remain explicit null predictions, and its broad category outputs remain visible for scoring. A strict, in-memory conversion loads its original weights into native Transformers Florence classes. Downloaded assets remain intact. See `METADATA_BENCHMARK_REPORT.md` for measured results, model selection and limitations.
+
 ## Snap processing
 
 Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. The first shot loads the CUDA model. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, approved cutout bytes, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
