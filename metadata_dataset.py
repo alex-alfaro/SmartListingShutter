@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import zipfile
@@ -13,7 +14,7 @@ from PIL import Image, __version__ as pillow_version
 
 from benchmark import write_json
 from inference import BIREFNET_SHA256, apply_mask, segment
-from workflow import CATEGORIES, POSITIONS, SIZES
+from workflow import CATEGORIES, SIZES
 
 
 FIELDS = ("category", "colors", "brand", "size", "patterns", "prints")
@@ -30,6 +31,13 @@ def digest(path):
 
 def nonempty(value):
     return isinstance(value, str) and bool(value.strip()) and value == value.strip()
+
+
+def capture_position(view_id):
+    """Allow repeated captures of a position while retaining the original three keys."""
+    if not isinstance(view_id, str) or not re.fullmatch(r"(front|back|label)(-[2-9][0-9]*)?", view_id):
+        raise ValueError("Views must be front, back, label or numbered repeats such as label-2.")
+    return view_id.split("-")[0]
 
 
 def validate_annotations(values, size_options):
@@ -106,9 +114,10 @@ def validate_selection(selection, root, previous=None):
         if evidence is not None and not isinstance(evidence, str):
             raise ValueError("OCR evidence must be text or null.")
         views = record.get("views", {})
-        if not isinstance(views, dict) or not views or not set(views).issubset(POSITIONS):
+        if not isinstance(views, dict) or not views:
             raise ValueError("Provide front, label or back views.")
-        for view in views.values():
+        for view_id, view in views.items():
+            capture_position(view_id)
             if not isinstance(view, dict):
                 raise ValueError("Each view must be an object.")
             source = checked_path(root, view["source"], view["source_sha256"])
@@ -149,7 +158,8 @@ def coverage(records):
         for split in ("tuning", "held-out"):
             rows = [r for r in records if r["provenance"]["kind"] == kind and r["split"] == split]
             report[f"{kind}/{split}"] = {
-                "garments": len(rows),
+                "garments": len({r["group_id"] for r in rows}),
+                "records": len(rows),
                 "views": sum(len(r["views"]) for r in rows),
                 "scored": {field: sum(r["annotations"][field] is not None for r in rows) for field in FIELDS},
                 "missing": {field: sum(r["annotations"][field] is None for r in rows) for field in FIELDS},
@@ -217,7 +227,7 @@ def prepare(selection_path, output, previous_path=None, backend=None):
                         with Image.open(mask_path) as mask:
                             cutout = apply_mask(source, mask)
                     else:
-                        cutout = segment(source, position, backend=backend)
+                        cutout = segment(source, capture_position(position), backend=backend)
                 filename = hashlib.sha256((record["id"] + "/" + position).encode()).hexdigest() + ".png"
                 destination = images / filename
                 cutout.save(destination)
