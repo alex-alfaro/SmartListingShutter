@@ -1,6 +1,7 @@
 """Reproducible, resumable metadata comparison on a frozen cutout manifest."""
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import importlib.metadata
 import json
@@ -105,13 +106,44 @@ def score(records, results):
     return metrics
 
 
+@contextmanager
+def run_lock(directory):
+    """OS-owned lock releases automatically when an interrupted worker exits."""
+    with (directory / "run.lock").open("a+b") as stream:
+        if stream.tell() == 0:
+            stream.write(b"0")
+            stream.flush()
+        stream.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            yield
+        finally:
+            stream.seek(0)
+            if os.name == "nt":
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+
 def run(args):
+    dataset = args.manifest.resolve().parent
+    args.output = args.output.resolve()
+    if args.output.is_relative_to(dataset) or dataset.is_relative_to(args.output):
+        raise ValueError("Choose a run directory separate from the dataset")
+    args.output.mkdir(parents=True, exist_ok=True)
+    with run_lock(args.output):
+        return run_worker(args)
+
+
+def run_worker(args):
     import torch
 
     manifest_path = args.manifest.resolve()
-    args.output = args.output.resolve()
-    if args.output.is_relative_to(manifest_path.parent) or manifest_path.parent.is_relative_to(args.output):
-        raise ValueError("Choose a run directory separate from the dataset")
     if args.limit is not None and args.limit < 1:
         raise ValueError("Limit must be positive")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -224,6 +256,7 @@ def run(args):
         corrections.append(dict(id=record["id"], split=record["split"],
                                 kind=record["provenance"]["kind"], differences=differences))
     write_json(args.output / "corrections.json", corrections)
+    return int(any("error" in result for result in results))
 
 
 if __name__ == "__main__":
@@ -234,4 +267,4 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--split", choices=("tuning", "held-out", "all"), default="tuning")
     parser.add_argument("--limit", type=int)
-    run(parser.parse_args())
+    raise SystemExit(run(parser.parse_args()))

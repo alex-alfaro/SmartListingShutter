@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
-from metadata_benchmark import edit_distance, run, score, unique_garments
+from metadata_benchmark import edit_distance, run, run_lock, score, unique_garments
 from metadata_models import ModelOutputError, parse_json, prepare_image
 
 
@@ -102,7 +102,7 @@ class MetadataBenchmarkTests(unittest.TestCase):
             with patch.dict("sys.modules", {"torch": torch}), patch(
                 "metadata_benchmark.MetadataModel", return_value=model
             ) as factory, patch("metadata_benchmark.importlib.metadata.version", return_value="fixture"):
-                run(args)
+                self.assertEqual(run(args), 1)
                 rows = [json.loads(line) for line in (args.output / "predictions.jsonl").read_text().splitlines()]
                 self.assertEqual(len(rows), 2)
                 self.assertIn("error", rows[0])
@@ -118,6 +118,16 @@ class MetadataBenchmarkTests(unittest.TestCase):
                 args.limit = 1
                 with self.assertRaises(ValueError):
                     run(args)
+
+    def test_concurrent_run_is_rejected_and_lock_is_released(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with run_lock(root):
+                with self.assertRaises(OSError):
+                    with run_lock(root):
+                        self.fail("Concurrent run acquired the lock")
+            with run_lock(root):
+                pass
 
 
 if __name__ == "__main__":
