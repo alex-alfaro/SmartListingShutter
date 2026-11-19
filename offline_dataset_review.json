@@ -1,0 +1,816 @@
+{
+  "black-alebrije-t-shirt-2t": {
+    "annotations_sha256": "2d9488d887c1b3545a05edea25e7bd6d5dab8c4e73f5df2c91b9ad16e5253a6b",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "black"
+      ],
+      "patterns": [],
+      "prints": [
+        "axolotl"
+      ]
+    },
+    "views": {
+      "label": {
+        "filename": "3b97d529-d389-4848-af02-f2f5ef17efa3.jpg",
+        "sha256": "25e429a80758e3cf9c58cf9f204465437700c7950e8d45b7a4fb91a19fd9ae1a"
+      },
+      "front": {
+        "filename": "5fd0fc6e-2179-42e1-a702-d47a7a2fb9d7.jpg",
+        "sha256": "bb7622722d4b10860723f4dbce1dda435a095a3599432210b1bc6d9c66f2e5ff"
+      },
+      "back": {
+        "filename": "f2450bbc-dd9c-4c3c-9fdf-6b2fa1816aba.jpg",
+        "sha256": "f5f738d8caac3c14eb4c6351493b7eac3ed7c43af8468ef379cee1cf24d51a30"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "blue-dungares": {
+    "annotations_sha256": "520b216cfc198952ab3521cd47583bae23a52747641e5102c9a7b8c1929f7f66",
+    "annotations": {
+      "category": "trousers/leggings",
+      "colors": [
+        "blue"
+      ],
+      "patterns": [],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "dc4948e4-443c-4654-a84a-24b878f6dc78.jpg",
+        "sha256": "25698f50e136ce3610cfd92f66316cb937b007f81fbf68af85470458af8349cb"
+      },
+      "back": {
+        "filename": "fbb54d17-6195-4c62-82ac-10e30ee5ccc8.jpg",
+        "sha256": "4e849fe120823c8a23f81d45d2cd6d2ba3b3a43c0aeba1d7805de1f9f5036322"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "blue-hooded-sweatshirt-92": {
+    "annotations_sha256": "aae18944402adfe71af58e85e4a6b433900ae8618cd31c603991d50a151f84fc",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "blue"
+      ],
+      "patterns": [],
+      "prints": [
+        "dog"
+      ]
+    },
+    "views": {
+      "label": {
+        "filename": "3e99c2c4-854f-48bf-9a31-b6151c72132b.jpg",
+        "sha256": "992289e414d6f754f2757a61a9201982fdc0597439f6749a5f02228335dca99f"
+      },
+      "back": {
+        "filename": "764fece5-f582-472b-9006-cfce9bbe7959.jpg",
+        "sha256": "1d7ea37907edac68154942980e6e1abf1f3494d9ebaf05cd23b29082618f3d57"
+      },
+      "front": {
+        "filename": "cf8a3221-deca-4376-aeb0-9cc51513fb3f.jpg",
+        "sha256": "c377dc3d3d897ce731bb7e8aea80777b169dd5d67c1f803942f6e4c75a2f33cd"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "blue-vest-116": {
+    "annotations_sha256": "65dc294202d96fc519e5cdfd83189e0da9bde3efe69eab62f7dd098155b583ca",
+    "annotations": {
+      "category": "outerwear",
+      "colors": [
+        "blue",
+        "pink"
+      ],
+      "patterns": [
+        "quilted"
+      ],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "ChatGPT Image Nov 19, 2026, 04_57_19 PM.jpg",
+        "sha256": "7fff059610a4f89a0867a5365d23187dc37a34d6f496dba58ce62ef409379ee8"
+      },
+      "label": {
+        "filename": "ChatGPT Image Nov 19, 2026, 04_59_55 PM.jpg",
+        "sha256": "ea95c2325b458e5a9fd118f57f8465f9ddf730e7d220af60810f402de11b5fbb"
+      },
+      "back": {
+        "filename": "ChatGPT Image Nov 19, 2026, 05_00_32 PM.jpg",
+        "sha256": "2a340b05a6c26666cdc370976b9806aa675239b09e359df4ab179322e651d791"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "catamini-cream-floral-leggings": {
+    "annotations_sha256": "ae466f2bad05091764302a34258f24300fe96921625f807aa89b688ab6e0deee",
+    "annotations": {
+      "category": "trousers/leggings",
+      "colors": [
+        "cream",
+        "red"
+      ],
+      "patterns": [
+        "floral"
+      ],
+      "prints": [
+        "flowers"
+      ]
+    },
+    "views": {
+      "label": {
+        "filename": "0fb05b8e-57d4-4621-93a8-335ea700e1a9.jpg",
+        "sha256": "ceb885b240c9ab6b8a1b237fbd53200fc9a838cd5aa9d8edb5584d787d7e0617"
+      },
+      "front": {
+        "filename": "4abceda7-8e3d-4b99-8430-622560381866.jpg",
+        "sha256": "38c615d4bf24e7a451794cce3c4ebe9fb13ee62766e720dac459fa33c0ce1266"
+      },
+      "back": {
+        "filename": "ef9d9297-a30f-488e-8c53-a9656c076202.jpg",
+        "sha256": "5e72d85978a52922b0dc38831aa49d63469605918fbd2c3e9a11c298cfd529a1"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "catamini-sleeveless-dress": {
+    "annotations_sha256": "8b9978af808ccf1989260f4a1a12f093b0c5135a1ee7fbee5966ddef82af735d",
+    "annotations": {
+      "category": "dress",
+      "colors": [
+        "beige",
+        "red"
+      ],
+      "patterns": [
+        "stripes",
+        "floral"
+      ],
+      "prints": [
+        "flowers"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "395a2058-9712-4868-8c55-f0ac32486e5c.jpg",
+        "sha256": "d3a33c6688d3b5d93b47873567aefdf1cece96e3cb1dc8cf2c1cf9078aa7366b"
+      },
+      "back": {
+        "filename": "9e1d03ac-d861-4ea0-9a6b-f4321b1d5041.jpg",
+        "sha256": "299e21937ac2ec87845a3ff26c4871913368a607f5623b33a1caa19b6a2bd4d7"
+      },
+      "label": {
+        "filename": "b9460bda-2dba-4e8d-b157-750d9e4e771a.jpg",
+        "sha256": "b0324e4b00339ae7c9f454ebde785c4e58253b14139d74737e29f6ddc405ed8a"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "cropped-leggings-with-pineapple": {
+    "annotations_sha256": "58603b7f53d2d787e69bbe8c8a67e129d274fc053d6984382d245c456aaf22cf",
+    "annotations": {
+      "category": "trousers/leggings",
+      "colors": [
+        "grey"
+      ],
+      "patterns": [
+        "fruit"
+      ],
+      "prints": [
+        "pineapple",
+        "stars"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "03bc2aff-972d-4317-8b04-385ff222b838.jpg",
+        "sha256": "c598b3de839f54c4f0660d2425a0f329433f170f65e89ee3479719836ae15b2f"
+      },
+      "label": {
+        "filename": "e40434d5-aeae-4e3d-8f01-722d5188cf56.jpg",
+        "sha256": "70e845895aff3d6b696ea7948856df21c245a4f8d7dae3c5c86ca98b468b2a9b"
+      },
+      "back": {
+        "filename": "f9bc0d09-a288-4493-8dc3-a06b31398110.jpg",
+        "sha256": "b99bd00d6edc9bbb2865dbda7b9e7ee5b399a4e8776367ad0242b491ecb74e96"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "disney-minimouse-tshirt-110": {
+    "annotations_sha256": "70d32a3123307c6af1c83fc06cde23520d6f515b44f997646a705e2c65a8826b",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "white"
+      ],
+      "patterns": [],
+      "prints": [
+        "Disney",
+        "Minnie Mouse"
+      ]
+    },
+    "views": {
+      "label": {
+        "filename": "72a5e710-ce6c-4ba4-87cc-3d2662fbf3e6.jpg",
+        "sha256": "d3e9be5001b7d1c0f5e8de774d2261901a8da91ac8a2b7b07304e64834e4301b"
+      },
+      "back": {
+        "filename": "891b3a5c-3ef6-484f-9120-afb0f0af2059.jpg",
+        "sha256": "3fcbd076f764684593610f49c6488b57f3e0da792f221305e8d33a84939b8779"
+      },
+      "front": {
+        "filename": "e47483da-92e6-4727-a94f-278dd1fb542e.jpg",
+        "sha256": "2a6be94af5d814f3ab40521cb3398a8a95c164ad101b0873750a1728c5dd6dc9"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "disney-peach-pink-shorts-110": {
+    "annotations_sha256": "029c086b3fa7537fdb884fe630344f42397fc398d399b6e6a2d5e0eeec7b9d3f",
+    "annotations": {
+      "category": "shorts",
+      "colors": [
+        "pink"
+      ],
+      "patterns": [
+        "rainbow"
+      ],
+      "prints": [
+        "rainbow"
+      ]
+    },
+    "views": {
+      "label": {
+        "filename": "01c3530f-9746-4a7e-b2ef-de9670f40c47.jpg",
+        "sha256": "b0e154516c649b6f935ee69c1ebfdcc27bc08f1174ad0930f2afc8d7e18c680e"
+      },
+      "back": {
+        "filename": "c42010c0-505f-4353-9ffd-2e7eb447b37f.jpg",
+        "sha256": "1d86011b24372891be2fe63347e5634eee40a60955fe9c18a557727a0a099533"
+      },
+      "front": {
+        "filename": "dcb4154c-200b-4754-87c4-b11a6b2a7b34.jpg",
+        "sha256": "6ea354e504e8602c03ed709ccb633d637d5418be5300a31a19bfc106b4dbea4f"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "disney-white-pink-shorts": {
+    "annotations_sha256": "f2bf245b8e53025a9b58ca5fff480a219907b14c1a71aab64cf923298bdef68b",
+    "annotations": {
+      "category": "shorts",
+      "colors": [
+        "white",
+        "pink"
+      ],
+      "patterns": [
+        "dots"
+      ],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "6fa06f29-2b50-4440-9ef3-1e3ace36f9b3.jpg",
+        "sha256": "f5cc4e926a252534754a0e337a348cf23205f725a2302cd6eea31822e94fdb4a"
+      },
+      "label": {
+        "filename": "ae7bdf67-3885-4c21-9a0f-755d17e6f1e0.jpg",
+        "sha256": "fad7a1b2bcddbec8c05072cc019c15b715dcb9b1160c847cc46203ec12c5ee08"
+      },
+      "back": {
+        "filename": "cfa43ee1-d4bb-4da1-a983-97937998692c.jpg",
+        "sha256": "55e7adf2a646f86fd4d997708c8aae80d1d405a34babafe27f3b8ecd130f0876"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "fiorella-sleeveless-dress": {
+    "annotations_sha256": "e4aeccaf584aa6821e5099426d678af5a654c0aa14e7677e8482520055a6ff03",
+    "annotations": {
+      "category": "dress",
+      "colors": [
+        "cream"
+      ],
+      "patterns": [
+        "hearts"
+      ],
+      "prints": [
+        "hearts"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "6fed1cff-6d54-4a2e-af5c-9f34d5c3e188.jpg",
+        "sha256": "7d90bc768bc59cccc0abcb54daf23baab46a71aaea94f6023623b2be8c60d6e0"
+      },
+      "front": {
+        "filename": "9368e399-1352-4375-a387-064c43da6db1.jpg",
+        "sha256": "25040b3caa4aa04b8fbd2d48d4ccf1180766d1824e9d1f53c3b3f1897795eaaf"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "fleece-jacket-polka-dots": {
+    "annotations_sha256": "d24e967d9811eb313a45f23095bcef8e5a3715aad9cfd9498f25d020befca25a",
+    "annotations": {
+      "category": "outerwear",
+      "colors": [
+        "black",
+        "pink"
+      ],
+      "patterns": [
+        "dots"
+      ],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "ba32e414-4d3a-412d-a7ac-06f1375845a7.jpg",
+        "sha256": "7349b0e572fd99ef4417c81e884f6c90bea967cd252d52b784955979df889b7e"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "fox-sweatshirt-92": {
+    "annotations_sha256": "430e94080204b110f384e72da06a6acca4aa1c28c524241aaa33a544490e48c6",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "grey"
+      ],
+      "patterns": [],
+      "prints": [
+        "fox"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "04206663-eb5e-4894-a4f0-70adc8385b81.jpg",
+        "sha256": "b3b32beb1ade6e3a7294a4d118c0add243a8a9f7a472ae450a450fb91c05044a"
+      },
+      "front": {
+        "filename": "515941c2-66db-48fd-8262-aaad973f4e28.jpg",
+        "sha256": "c56198fc5b2e182bd7fec5d2b70c68ce4b894a7984f5a67be670f9068a113fb7"
+      },
+      "label": {
+        "filename": "d2362f28-730a-498e-860c-c0e0f76daf50.jpg",
+        "sha256": "1d88816470a7847cee4568a2b98cda24d329d0cd35c39ba70ccb62452e15d559"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded.",
+    "group_id": "dataset1/PXL_20261110_094425778.mp4"
+  },
+  "gray-jogger-h&m-92": {
+    "annotations_sha256": "262feab6dd8df55f0cd10ac2ff2822d65cc692ae9b0d6d75cef7b37aa0246bd9",
+    "annotations": {
+      "category": "trousers/leggings",
+      "colors": [
+        "grey"
+      ],
+      "patterns": [],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "64b96576-6b81-4d9f-97e4-78d83d1451f3.jpg",
+        "sha256": "f5ff3759666c5239cea242db0ac8ab1c3991c294fa7a1fa08c0c498892f1e714"
+      },
+      "back": {
+        "filename": "b9fcbf39-7cea-408a-ad6b-666eaf1c3a88.jpg",
+        "sha256": "52d7b6dadff8983df795f0e223717e113ff44c31529a8eef71ff98e2afdaa200"
+      },
+      "label": {
+        "filename": "d324432a-816a-4379-9cda-e871cb73e4c8.jpg",
+        "sha256": "11309f10895742477b9cef3f69119664d205f0fb5fc127714dbff95dad1bbfb3"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "H&M-navy-blue-cardigan-92": {
+    "annotations_sha256": "514e30107786a367a5bf884da452baee4c3133150ad9e3d3e7c76a38b288555c",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "navy"
+      ],
+      "patterns": [],
+      "prints": []
+    },
+    "views": {
+      "back": {
+        "filename": "21f6087b-7898-4e45-bc95-37cf6e8f102a.jpg",
+        "sha256": "aa621c484d7223ac70ed81ae1cd16e97d82737088b179b720c8020ff2b5238b5"
+      },
+      "label": {
+        "filename": "ba255259-5185-457c-812e-a8dd33ef26af.jpg",
+        "sha256": "3b7f7719b1107d71b7356f03fc4d8d9d8363dc0939897031aa6ce07ab226a09f"
+      },
+      "front": {
+        "filename": "c400d65f-337c-4af5-b8bb-50c3e975f7a2.jpg",
+        "sha256": "dd7584308e522e950e6c813b30af50954016afece5b3b46573b90105716a21c2"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "heather-grey-disney-minnie-mouse": {
+    "annotations_sha256": "bef38921b6e6c4a3bd870c19f946731b08f1d21a62a133cd493eea5f1adb638f",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "grey"
+      ],
+      "patterns": [],
+      "prints": [
+        "Disney",
+        "Minnie Mouse"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "13e5f87b-4184-48d9-a2a7-cbd5b35a1a57.jpg",
+        "sha256": "02724261a9e8b1fbf998c758a988641194b302f4a8009ee9f3212c9f752dc20c"
+      },
+      "label": {
+        "filename": "8d25d965-cbd0-45be-9826-84a51b6d2b7f.jpg",
+        "sha256": "e909b75f30b7e0753864d385eb2e0815baa2f2772b53e6c006893c760d6e1c87"
+      },
+      "front": {
+        "filename": "ce12de89-b7a7-4537-a6c6-dee75ac2f877.jpg",
+        "sha256": "604385d5a3f52936527af0a775321add80b958cf8a0e7a9d33e958fa04aa4986"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "hello-kitty-pink-sleeveless-tank-top": {
+    "annotations_sha256": "7c98ca4939fe05390291ff99d275b84e2ad35160d1a855da5331f57453f9ba2a",
+    "annotations": {
+      "category": "top",
+      "colors": [
+        "pink"
+      ],
+      "patterns": [],
+      "prints": [
+        "Hello Kitty"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "4a765f59-fc21-4f57-a400-93c657c0fa17.jpg",
+        "sha256": "16bf06a78fffecdaba565a7872b70c3acfcfb0aa0c3780fa6a05557f9dbf61c9"
+      },
+      "back": {
+        "filename": "74491fab-3a83-4432-8970-b9e11b1123a6.jpg",
+        "sha256": "e4637ee73be67b57ffd95aff78f74451ec379c71b07110e49cae2fc9feefcd44"
+      },
+      "label": {
+        "filename": "93e685f9-0901-4d58-8dad-9c8840f1cd5c.jpg",
+        "sha256": "bd7c3cef6b9147e2c2e250ee60889162227016af541b52c897deaf868fed8816"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "impidimpi-blue-jeans-92": {
+    "annotations_sha256": "13fe6956ed719a93ffc8cfe7092a2b3cd3e45df3c013ac51870fd52b40104977",
+    "annotations": {
+      "category": "trousers/leggings",
+      "colors": [
+        "blue"
+      ],
+      "patterns": [],
+      "prints": []
+    },
+    "views": {
+      "label": {
+        "filename": "39c037cd-0e9e-4864-8edc-8ea82a3e53f5.jpg",
+        "sha256": "7db940b7da7a94a2d4d8963587ee06355f2749f8fb8b89629821338b5f75600c"
+      },
+      "label-2": {
+        "filename": "593a000e-280f-4b61-bcba-e2e4af783059.jpg",
+        "sha256": "c2968413b53d93e5c515a86cd4f7813e8c7355341d4f89c15c22a9534aaf6f43"
+      },
+      "front": {
+        "filename": "6df3f3dd-4f21-4396-9ebc-8319adc4c775.jpg",
+        "sha256": "e28a0be0a125c7b37ec7990c77021cc8049feb0c7190a6bc05b9f6e9bc54cfed"
+      },
+      "back": {
+        "filename": "bc24c70c-5c17-4a7b-a705-edf711594d40.jpg",
+        "sha256": "77f7deb43a96dc97b1922d24f7ca8e23c6a0f73a038813dfed3f1017c48174d5"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "light-gray-knitted-cardigan-92": {
+    "annotations_sha256": "fd92af176a555026204f9d5c0f3c38e76018d07d65be7e4f46776b7341b525c8",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "grey",
+        "blue"
+      ],
+      "patterns": [
+        "stripes"
+      ],
+      "prints": []
+    },
+    "views": {
+      "back": {
+        "filename": "357edac6-4516-4473-a6e7-f5cea5143969.jpg",
+        "sha256": "6953ab9789657f3269cc776534bd9b54c47ef78065a11815bb9eac9031896314"
+      },
+      "front": {
+        "filename": "a98f2cc8-2ed1-4131-a94b-7f373661340e.jpg",
+        "sha256": "6e2d1fbc65c0d61def5302b87f7569a5324db25b095714d4bf460e87fe4ef293"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "long-sleeve-shirt-92": {
+    "annotations_sha256": "5cd71786bdc09ad0a05d0ec1c3ee3623b0f1c3b5b988e4c7b25da622ec80f638",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "blue"
+      ],
+      "patterns": [],
+      "prints": [
+        "bear",
+        "fox",
+        "deer",
+        "beaver"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "855bd74f-4b73-4760-b2fc-8185f41355f0.jpg",
+        "sha256": "8ce0192aa94ebee6d2a2702b7a1c3173d63d87c0b6f375fe780d43eec6d7a679"
+      },
+      "front": {
+        "filename": "a0d0ee11-5ac2-4aef-9a7c-ebcb16ac63f4.jpg",
+        "sha256": "2e912b89d22618897f03ed69b157af294e4d33e899f5b01c087dbe547658ceae"
+      },
+      "label": {
+        "filename": "b8f80cef-33b0-4f48-8059-7f0cef49043c.jpg",
+        "sha256": "74707e33571cbbbc4d796dae047446a6c2dfe2f2c30096cc22e7c863ae2fd220"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "marshall-yellow-top-110": {
+    "annotations_sha256": "e2747015f544d26fea5e50487f3035df6428a1f4b968329cddd8dfbc35217210",
+    "annotations": {
+      "category": "top",
+      "colors": [
+        "yellow"
+      ],
+      "patterns": [],
+      "prints": [
+        "Paw Patrol",
+        "Marshall"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "1ca71a4a-e138-48d3-9b02-7aa50a49b9c5.jpg",
+        "sha256": "0a72a90a61e4b58a4ba4763a9fe9e40362d6db407b332abd286ecdada033811a"
+      },
+      "label": {
+        "filename": "5b9c698c-ae03-4c40-b0f0-e8b1ea68c558.jpg",
+        "sha256": "6c39aac1423e6c021829d994a447e9ecd9310c4fce8965864a7e945f60b1619e"
+      },
+      "back": {
+        "filename": "63eaef15-e91c-4f4b-8548-47204ef828c7.jpg",
+        "sha256": "e9c9b49ee7081bc442159b7f9caf98f301196117d5061050c4feb657e0ff89ef"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "petrol-blue-winter-coat": {
+    "annotations_sha256": "ae802d3240a553ce11f77b3fd0bca126ede6fadbd560c5a3ade92d68c6a53a7a",
+    "annotations": {
+      "category": "outerwear",
+      "colors": [
+        "blue",
+        "pink"
+      ],
+      "patterns": [
+        "quilted"
+      ],
+      "prints": []
+    },
+    "views": {
+      "label": {
+        "filename": "be24c30f-519c-4ba9-b653-303839513449.jpg",
+        "sha256": "2dae4f307acfe92927766199ca6820a6611580632d165a9f4dfd517543052104"
+      },
+      "back": {
+        "filename": "e33317d3-48b5-422e-9ada-77cd6454ccfc.jpg",
+        "sha256": "83f43699fee273c3b2348d26971872eeb22e1ac984fbab134de219afea0beefa"
+      },
+      "front": {
+        "filename": "e3ebc47c-67fa-4e05-ae57-255a85fef9c6.jpg",
+        "sha256": "3da33269eab7a5c1cb4e341c508006f1c7ca7764e4473b98065bf0659d98bfed"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "pooh-sweatshirt-92": {
+    "annotations_sha256": "0ad97b773664a682f48f55eb3243e311b54098c461ce44e612829d61456cacf1",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "grey",
+        "yellow"
+      ],
+      "patterns": [
+        "stripes"
+      ],
+      "prints": [
+        "Disney",
+        "Winnie the Pooh"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "928f0b82-6140-4b56-bdeb-7784feecfb1b.jpg",
+        "sha256": "b0e1f2bb0c6d89a3d31ffcaac1340f21607424f5a454dc9ffff7c874f1f37ad8"
+      },
+      "front": {
+        "filename": "a4966925-a3d2-458b-a3f2-fc1ed53526f0.jpg",
+        "sha256": "6f21c99ab8b44d9194e81a33cf99fda37a150094a5382ff517b99135c024bd2a"
+      },
+      "label": {
+        "filename": "d165ad3f-4d80-4b65-b90f-b8b8fe9ab040.jpg",
+        "sha256": "eb296edb305e0d1d07408118549a8e9b0cde0e8053acddb7ca4c0f8f5a56d80a"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "port-company-mexico-t-shirt": {
+    "annotations_sha256": "9dba5b830198e1b541b6fbb35849be4934b454b7ec5cf62f79061f0d84980fc4",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "green"
+      ],
+      "patterns": [],
+      "prints": [
+        "Mexico",
+        "football"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "14f64281-f8ca-4727-a071-c64fe39a9dd4.jpg",
+        "sha256": "4c50112189abadecfae69beb861d998dc1cbbbebc8ae700676442b54eeaecfb1"
+      },
+      "back": {
+        "filename": "8681b597-3813-4817-a930-6759cf1e95c3.jpg",
+        "sha256": "4a1b4a7397c9cd8fe2062a328429585c7f05e81a016a99147c920d44b92fd574"
+      },
+      "label": {
+        "filename": "f07a7ff0-57ce-4ae8-94de-5c64f8ff111f.jpg",
+        "sha256": "5801ae67ed2f212ceea43457e07841fcc301731961dd382b7824f2f76884dd21"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "short-sleeved-t-shirt-98": {
+    "annotations_sha256": "33121d0c241a368b4cfa6a22786a366324ab151bf9e7662447e0f9242f407572",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "pink"
+      ],
+      "patterns": [],
+      "prints": [
+        "Hello Kitty",
+        "cupcake"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "02a63d16-8adc-4e5b-82d8-e1f053c7fcbc.jpg",
+        "sha256": "b43df87455137215efa80b273a21fc51d3b2692cf66d3b577a5b58dcdd36f983"
+      },
+      "front": {
+        "filename": "2290cee9-56b4-4b3d-b9ac-351c94f9bc39.jpg",
+        "sha256": "c1fcf174d58567cbf8f8c3bee9701c126f4029f891578b1fd758761521ca04bb"
+      },
+      "label": {
+        "filename": "2aff84c3-106d-42ce-a8cc-c6ec464e83ec.jpg",
+        "sha256": "f0673191ce8e439a052065d32b69af7415e832a926c2086557728ce5f95b62da"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "texmania-pink-short-sleeved-t-shirt": {
+    "annotations_sha256": "c909d33bef907b445eddb0bf8ab45ffe22570b9c4c099dd079a18d7fc2919f5f",
+    "annotations": {
+      "category": "t-shirt",
+      "colors": [
+        "pink"
+      ],
+      "patterns": [],
+      "prints": [
+        "unicorn"
+      ]
+    },
+    "views": {
+      "back": {
+        "filename": "3e3ca9f0-bdff-4e41-8a6c-0cd2d5c4ccf3.jpg",
+        "sha256": "33f54aab812abda7b2c00ff068bf8ad4be11f8fa06cf5cd15dcf54f64fb0bbac"
+      },
+      "front": {
+        "filename": "80837187-6286-402b-958b-28fd6c42b95a.jpg",
+        "sha256": "11a6faf373244bbed95a3a1c1ff012e10fc03f9f7e9c5b58122ef558882f3bb4"
+      },
+      "label": {
+        "filename": "c6fa2978-83ee-45cf-8ebb-80465f849163.jpg",
+        "sha256": "5db79b0301b4fbdb8c8341076ffd398d7c859a5d972059e5aec72225d96f7b21"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "topoline-hooded-winter-coat": {
+    "annotations_sha256": "d07754d42112cb37d95032bb8e25fb5ec5d46cd75dbdbcc7f9300a34da13fc40",
+    "annotations": {
+      "category": "outerwear",
+      "colors": [
+        "grey"
+      ],
+      "patterns": [
+        "floral",
+        "herringbone"
+      ],
+      "prints": [
+        "deer",
+        "flowers"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "cb9db3b1-5ee5-4a2d-9a5b-1840d3666c87.jpg",
+        "sha256": "30196ed61880b8b56106a359ca69d3c47b9ae689f08ab60043f87bee51fc4ab5"
+      },
+      "back": {
+        "filename": "e9dbea15-72e5-4ad6-9f17-2ed75630b4ea.jpg",
+        "sha256": "489e2434e9fcf8dc2a91a5942982abb7e12314c9fa6e7db7af5297d49f64a117"
+      },
+      "label": {
+        "filename": "fb8fc3f0-114f-4989-b03c-14f80e7f2d16.jpg",
+        "sha256": "f2cd21ab70361e33345a0b3e972be25ab42eae03aeae2ad6760b74a5a45c6fb6"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "white-bolero": {
+    "annotations_sha256": "b01a823de5a6daa0d44c7769f49599f366ea21ab1039e4b16cd5e7def4ec2607",
+    "annotations": {
+      "category": "sweater/sweatshirt",
+      "colors": [
+        "cream"
+      ],
+      "patterns": [
+        "pointelle"
+      ],
+      "prints": []
+    },
+    "views": {
+      "front": {
+        "filename": "b2c28be9-a7e7-4c0a-a1c7-b566e8e9684d.jpg",
+        "sha256": "a4d552a9455b2b3faefdd2de7d8cac238a4d5f1886735b54d4f586cf8393439b"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  },
+  "white-summer-dress": {
+    "annotations_sha256": "e698addbde8ba4178bf2c1033d7bec00ecf657a0af02da59ab2e27c58a321e2c",
+    "annotations": {
+      "category": "dress",
+      "colors": [
+        "white"
+      ],
+      "patterns": [
+        "fruit"
+      ],
+      "prints": [
+        "cherry"
+      ]
+    },
+    "views": {
+      "front": {
+        "filename": "38e5b9bc-bf7d-4eb4-88a7-86c05ed7d77b.jpg",
+        "sha256": "0039e3f5e815753da6133fb2b4360c445cb6c48135e6be0d02b59c5ad000a5c9"
+      },
+      "back": {
+        "filename": "c62d7f8d-aa1a-4afa-84f9-809533c84f0d.jpg",
+        "sha256": "a17dd25411f621f58fc4251cbc63f706576abb2a898883e67346140d4a8e942e"
+      }
+    },
+    "notes": "All supplied JPEGs inspected for a single target garment and assigned capture roles. Category mapped to shop taxonomy; dominant colors capped at two; motifs normalized into concise pattern and print tags. Original nested annotations retained and hash-pinned. Size uses observed label text; estimated size and age are excluded."
+  }
+}

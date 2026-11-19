@@ -6,7 +6,7 @@ A local workstation app for turning children's clothing captures into worker-rev
 
 ## Next milestone — searchable metadata
 
-A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 prepares the benchmark dataset of images and reviewed expected metadata. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. These implementation steps are pending. The current studio uses manually reviewed metadata.
+A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Model benchmarking and integration remain pending. The current studio uses manually reviewed metadata.
 
 ## Development
 
@@ -19,6 +19,41 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe app.py
 ```
+
+## Prepare the metadata benchmark dataset
+
+### Owner-supplied offline dataset
+
+The `data/metadata-dataset-sources/offline/` directory contains 29 item folders, each with `annotations.json` and one to four JPEGs, for 80 photos total. All 29 annotation files are populated. Their nested `garment` objects include descriptive attributes beyond the benchmark's six fields. `offline_dataset_review.json` records the explicit front/back/label assignments, image and annotation hashes, and the reviewed mapping into the shop schema. A second label shot is retained as `label-2`.
+
+The importer preserves the original files. It keeps observed `size.label` strings as size options and excludes estimated sizes/ages. It maps missing sizes to `["unknown"]`, caps reviewed dominant colors at two, and flattens motif/character tags. Original annotations remain hash-linked provenance. Update the review mapping after changing annotations or photos. Reimport into a new selection filename.
+
+```powershell
+.\.venv\Scripts\python.exe import_offline_dataset.py --root data/metadata-dataset-sources/offline --review offline_dataset_review.json --seed-selection metadata_dataset_selection.json --output metadata_dataset_offline_selection.json
+.\.venv-benchmark\Scripts\python.exe metadata_dataset.py --selection metadata_dataset_offline_selection.json --output data/metadata-datasets/offline-version
+```
+
+The checked-in combined selection already contains these records. For an existing selection filename, run the preparation command directly or choose a new importer output filename. The combined dataset contains 39 capture records, 98 views and 38 distinct garment groups, including the earlier public sample. The fox sweatshirt shares a group with its earlier replay capture so both stay in the same split. Benchmark comparisons select one capture record per garment group, preferring the owner-offline version. Keep the six public images and earlier replay files locally when reproducing the combined selection.
+
+### Initial selection and dataset extension
+
+A4-24 adds `metadata_dataset.py` and the reviewed initial selection in `metadata_dataset_selection.json`. The selection contains four local garments with front/label/back views and six public single-garment product images. Its three held-out garments and seven tuning garments are frozen by garment identity. The initial dataset is small and covers five categories. Public images are only 60 × 80 pixels. Their fine print identities and brands are unscored, and their size target is `["unknown"]` because there is no label view. Broader categories, zebra patterns and more readable/unreadable labels need additional examples before drawing general model-quality conclusions.
+
+Keep the referenced `data/dataset1/ground_truth_images/` files from the local replay session `ground_truth_20261118T090211.687863Z_4.json`. Obtain version 1 of the public Fashion Product Images (Small) ZIP and save it as `data/metadata-dataset-sources/fashion-product-images-small-v1.zip`. The publisher declares MIT terms. The selection pins the archive and selected image hashes and preserves the source attribution. [Public dataset](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small)
+
+Use the pinned GPU environment and BiRefNet assets described below. From the repository root, run
+
+```powershell
+.\.venv-benchmark\Scripts\python.exe metadata_dataset.py --selection metadata_dataset_selection.json --public-archive data/metadata-dataset-sources/fashion-product-images-small-v1.zip --output data/metadata-datasets/my-version
+```
+
+The importer extracts only the six selected public images. It checks source hashes, single-garment review evidence, provenance and field types before preparing cutouts through the approved BiRefNet boundary. Existing approved masks can be supplied with `mask`, `mask_sha256` and `checkpoint_sha256` in a view to reuse segmentation. Source paths are relative to the selection JSON and must stay within its directory. Use a new output directory for each run. A failed preparation leaves that output directory absent.
+
+Each completed dataset has `manifest.json`, `coverage.json`, `review.html` and native-size RGBA images. Open `review.html` to inspect cutouts alongside expected metadata. `coverage.json` reports scored/missing field counts by local/public source and split. A JSON `null` annotation is unscored. An empty reviewed pattern/print list means observed absence. Size values must match the selection's `size_options`, which include the existing height options and the reviewed ranges `86/92` and `98/104`. Keep OCR evidence separate from matched options. The checked-in annotations were visually reviewed by Codex and remain available for owner correction.
+
+To extend the dataset, add reviewed records to a copy of the selection and pass `--previous path/to/manifest.json`. Preserve each garment's `group_id` across views, recordings and variants. Exact duplicate pixels in separate groups are rejected, including duplicates from the previous version. Visually identify variants and near-duplicates during review and assign a shared group. Existing splits stay frozen, while new groups get a deterministic 80/20 hash assignment with seed 24. Tiny additions can be uneven. An explicit `split` is supported during initial curation. Changing an established group's split is rejected. Changed source pixels require a new record ID with the same garment group. Review annotation changes as a new version and retain prior manifests.
+
+The candidate shortlist recorded for A4-25 is Qwen3-VL-4B Instruct, Qwen3-VL-8B Instruct in 4-bit, and Fashion Florence. The dataset tool prepares their common inputs. Run its regression checks with `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_metadata_dataset.py -v`.
 
 ## Capture an item
 
