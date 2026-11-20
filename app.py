@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import secrets
 import os
+import json
 from uuid import uuid4
 from urllib.parse import quote
 
@@ -15,7 +16,8 @@ import gradio as gr
 from camera import camera_preview, decode_snap
 from storage import ListingStorage
 from workflow import POSITIONS, validate_review
-from inference import segment_png
+from local_inference import segment_png, extract_metadata
+from metadata import SIZE_OPTIONS, validate_metadata
 
 
 def create_app(storage=None, *, replay=False):
@@ -42,7 +44,8 @@ def create_app(storage=None, *, replay=False):
         gallery = []
         for row in storage.list_session(session):
             gallery.append(dict(number=row["number"] or row["id"][:8], category=row["category"],
-                                brand=row["brand"], size=row["size"], colors=row["colors"], photos={
+                                brand=row["brand"], size=row["size"], colors=row["colors"],
+                                patterns=row["patterns"], prints=row["prints"], photos={
                                     key: "/gradio_api/file=" + quote(path)
                                     for key, path in row["photos"].items()}))
         return dict(number=number, gallery=gallery, session=session, choices=storage.choices(),
@@ -56,7 +59,7 @@ def create_app(storage=None, *, replay=False):
             except (OSError, ValueError) as error:
                 logging.warning("Ground truth still pending for %s/%s: %s", folder, name, error)
 
-    def confirm_item(data):
+    def approved_photos(data):
         if set(data["photos"]) != set(POSITIONS):
             raise ValueError("Capture all positions first.")
         cutouts = data.get("cutouts", {})
@@ -66,20 +69,42 @@ def create_app(storage=None, *, replay=False):
             proof = data.get("receipts", {}).get(position, "")
             if not isinstance(proof, str) or not hmac.compare_digest(proof, receipt(data, position, photo, cutouts[position])):
                 raise ValueError("Process all current photos successfully before confirmation. Retry processing.")
-        validate_review(data["category"], data["colors"])
         raw_photos = {key: decode_snap(value) for key, value in data["photos"].items()}
         photos = {key: decode_snap(value, cutout=True) for key, value in cutouts.items()}
         if any(photos[key].size != raw_photos[key].size for key in POSITIONS):
             raise ValueError("Cutouts must match their raw frame dimensions.")
+        return raw_photos, photos
+
+    def metadata_receipt(data, suggestion):
+        payload = json.dumps([os.getenv("SLS_SESSION_ID") or data["session"], data["id"],
+                              data["cutouts"], suggestion], sort_keys=True).encode()
+        return hmac.new(processing_key, payload, hashlib.sha256).hexdigest()
+
+    def suggest_metadata(data):
+        _, photos = approved_photos(data)
+        sizes = list(dict.fromkeys([*SIZE_OPTIONS, *(value for field, value in storage.choices() if field == "size")]))
+        suggestion = extract_metadata(photos, sizes)
+        return dict(suggestion=suggestion, receipt=metadata_receipt(data, suggestion))
+
+    def confirm_item(data):
+        raw_photos, photos = approved_photos(data)
+        final = validate_metadata(data["category"], data["colors"], data.get("brand", ""),
+                                  data.get("size", ["unknown"]), data.get("patterns", []), data.get("prints", []))
+        suggestion = data.get("suggestion")
+        if suggestion is not None:
+            proof = data.get("metadata_receipt", "")
+            if not isinstance(proof, str) or not hmac.compare_digest(proof, metadata_receipt(data, suggestion)):
+                raise ValueError("Metadata suggestions belong to different cutouts. Retry extraction.")
         recording = None
         if replay:
             recording = (data["folder"], data["name"], data["timestamps"])
             validate_recording(storage.root, *recording)
         session = os.getenv("SLS_SESSION_ID") or data["session"]
         item = storage.save_item(data["id"], session,
-                                 data["category"], data["colors"], photos,
-                                 data.get("brand", "").strip(), data.get("size", "").strip(), recording,
-                                 raw_photos=raw_photos if replay else None)
+                                 final["category"], final["colors"], photos,
+                                 final["brand"], final["size"], recording,
+                                 raw_photos=raw_photos if replay else None,
+                                 patterns=final["patterns"], prints=final["prints"], suggestions=suggestion)
         if replay:
             try:
                 storage.publish_ground_truth(session, data["folder"], data["name"])
@@ -89,7 +114,7 @@ def create_app(storage=None, *, replay=False):
         return item
 
     with gr.Blocks(analytics_enabled=False, title="SmartListingShutter") as app:
-        camera_preview([open_item, confirm_item, process_shot], replay=replay)
+        camera_preview([open_item, confirm_item, process_shot, suggest_metadata], replay=replay)
     return app
 
 

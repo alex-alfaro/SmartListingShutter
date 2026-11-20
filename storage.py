@@ -9,6 +9,7 @@ import sqlite3
 from uuid import UUID
 
 from workflow import POSITIONS, validate_review
+from metadata import validate_metadata, size_array, corrections
 
 
 class ListingStorage:
@@ -40,6 +41,9 @@ class ListingStorage:
             for column in ("brand", "size"):
                 if column not in columns:
                     db.execute(f"ALTER TABLE listings ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            for column, default in (("patterns", "[]"), ("prints", "[]"), ("corrections", "null"), ("size_values", "null")):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE listings ADD COLUMN {column} TEXT NOT NULL DEFAULT '{default}'")
             db.execute("""CREATE TABLE IF NOT EXISTS choices (
                 field TEXT, value TEXT COLLATE NOCASE, PRIMARY KEY(field, value))""")
             db.execute("""CREATE TABLE IF NOT EXISTS capture_sessions (
@@ -105,10 +109,11 @@ class ListingStorage:
         return f"{timestamp}_{number}"
 
     def save_item(self, listing_id, session_id, category, colors, photos, brand="", size="", recording=None,
-                  *, raw_photos=None):
+                  *, raw_photos=None, patterns=None, prints=None, suggestions=None):
         if set(photos) != set(POSITIONS):
             raise ValueError("Capture every position before confirming.")
-        validate_review(category, colors)
+        final = validate_metadata(category, colors, brand, size,
+                                  [] if patterns is None else patterns, [] if prints is None else prints)
         if recording and raw_photos is None:
             raise ValueError("Replay captures require raw photos for ground-truth export.")
         for photo in photos.values():
@@ -121,10 +126,12 @@ class ListingStorage:
                 raise ValueError("Raw photos must match cutout dimensions.")
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, category, colors, photos, {}, brand, size, recording, raw_photos)
+        return self._save_images(listing_id, session_id, final["category"], final["colors"], photos,
+                                 suggestions or {}, final["brand"], final["size"], recording, raw_photos,
+                                 final["patterns"], final["prints"])
 
     def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None,
-                     raw_photos=None):
+                     raw_photos=None, patterns=None, prints=None):
         db = self._connect()
         written = []
         try:
@@ -154,9 +161,15 @@ class ListingStorage:
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (
                 listing_id, session_id, "confirmed", category,
                 json.dumps(colors), f"{listing_id}-front.png", now, now,
-                json.dumps(suggestions), brand, size,
+                json.dumps(suggestions), brand, ", ".join(size) if isinstance(size, list) else size,
             ))
-            choices = [("brand", brand), ("size", size)] + [("color", color) for color in colors]
+            final = dict(category=category, colors=list(colors), brand=brand, size=size_array(size),
+                         patterns=patterns or [], prints=prints or [])
+            correction = corrections(final, suggestions["fields"]) if "fields" in suggestions else None
+            db.execute("UPDATE listings SET size_values=?, patterns=?, prints=?, corrections=? WHERE id=?",
+                       (json.dumps(final["size"]), json.dumps(final["patterns"]), json.dumps(final["prints"]),
+                        json.dumps(correction), listing_id))
+            choices = [("brand", brand)] + [("size", value) for value in final["size"]] + [("color", color) for color in colors]
             db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
                            [(field, value) for field, value in choices if value])
             if recording:
@@ -188,12 +201,12 @@ class ListingStorage:
         # Keep the job on disk until the manifest has been atomically replaced.
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT id, timestamps, category, colors, brand, size
+            row = db.execute("""SELECT id, timestamps, category, colors, brand, size, size_values, patterns, prints
                                 FROM pending_ground_truth JOIN listings USING(id)
                                 WHERE pending_ground_truth.session_id=? AND folder=? AND name=?""",
                              (session_id, folder, name)).fetchone()
             if row:
-                listing_id, times, shape, colors, brand, size = row
+                listing_id, times, shape, colors, brand, size, size_values, patterns, prints = row
                 photos = {pos: self.images / filename for pos, filename in db.execute(
                     "SELECT position, filename FROM item_photos WHERE id=?", (listing_id,))}
                 raw = {pos: self.images / filename for pos, filename in db.execute(
@@ -202,7 +215,9 @@ class ListingStorage:
                 if raw:
                     photos = raw
                 export_recording(self.root, folder, name, photos, json.loads(times),
-                                 dict(shape=shape, colors=json.loads(colors), brand=brand, size=size),
+                                 dict(shape=shape, colors=json.loads(colors), brand=brand,
+                                      size=json.loads(size_values) or size_array(size),
+                                      patterns=json.loads(patterns), prints=json.loads(prints)),
                                  self.session_version(session_id))
                 db.execute("DELETE FROM pending_ground_truth WHERE id=?", (listing_id,))
 
@@ -224,6 +239,9 @@ class ListingStorage:
             item = dict(row)
             item["colors"] = json.loads(item["colors"])
             item["suggestions"] = json.loads(item["suggestions"])
+            item["size"] = json.loads(item.pop("size_values")) or size_array(item["size"])
+            for field in ("patterns", "prints", "corrections"):
+                item[field] = json.loads(item[field])
             item["front_image_path"] = str(self.images / item["front_image_path"])
             item["photos"] = photos.get(item["id"], {"front": item["front_image_path"]})
             result.append(item)

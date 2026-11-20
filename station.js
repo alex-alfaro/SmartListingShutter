@@ -4,6 +4,13 @@ const positions = slots.map(slot => slot.dataset.position);
 const category = find('[data-category]');
 const brand = find('[data-brand]');
 const size = find('[data-size]');
+const patterns = find('[data-patterns]');
+const prints = find('[data-prints]');
+const metadataStatus = find('[data-metadata-status]');
+const metadataRetry = find('[data-metadata-retry]');
+const fields = {category, brand, size, patterns, prints};
+let metadata = null;
+let edited = new Set();
 const colors = [...element.querySelectorAll('[data-colors] input')];
 const clipList = find('[data-clips]');
 let active = null;
@@ -50,12 +57,15 @@ function refresh() {
     retry.disabled = locked;
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
     snap.disabled = !ready || !sourceReady() || locked || frozen;
-    category.disabled = brand.disabled = size.disabled = locked;
+    for (const control of Object.values(fields)) control.disabled = locked;
     for (const color of colors) color.disabled = locked;
-    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value;
+    metadataRetry.hidden = metadata?.state !== 'failed';
+    metadataRetry.disabled = locked;
+    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value || !palette().length || metadata?.state === 'processing';
     confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
 function recordShot(url, timestamp) {
+    invalidateMetadata();
     const position = selected;
     delete processing[position];
     photos[selected] = url;
@@ -87,6 +97,7 @@ async function processPhoto(position) {
         if (!result?.cutout || !result?.receipt) throw Error('Incomplete processing response');
         Object.assign(shot, result, {state: 'complete'});
         message.textContent = position + ' cutout ready.';
+        if (positions.every(key => processing[key]?.state === 'complete')) suggestMetadata();
     } catch {
         if (!element.isConnected || processing[position] !== shot) return;
         shot.state = 'failed';
@@ -101,7 +112,49 @@ for (const slot of slots) slot.onclick = () => {
     selected = slot.dataset.position;
     refresh();
 };
-category.onchange = refresh;
+for (const [field, control] of Object.entries(fields)) {
+    control.oninput = control.onchange = () => {edited.add(field); refresh();};
+}
+for (const color of colors) color.oninput = color.onchange = () => {edited.add('colors'); refresh();};
+
+function listValues(value) {
+    return [...new Set(value.split(',').map(part => part.trim()).filter(Boolean))];
+}
+function invalidateMetadata() {
+    metadata = null;
+    for (const [field, control] of Object.entries(fields)) if (!edited.has(field)) control.value = '';
+    if (!edited.has('colors')) for (const color of colors) color.value = '';
+    metadataStatus.textContent = 'Suggestions start when all cutouts are ready.';
+    find('[data-ocr]').textContent = '';
+}
+async function suggestMetadata() {
+    if (metadata?.state === 'processing') return;
+    const request = {state: 'processing'};
+    metadata = request;
+    metadataStatus.textContent = 'Waiting for GPU, loading local metadata model and extracting suggestions…';
+    refresh();
+    try {
+        const result = await server.suggest_metadata(captureData());
+        if (!element.isConnected || metadata !== request) return;
+        if (!result?.suggestion?.fields || !result?.receipt) throw Error('Incomplete metadata response');
+        Object.assign(request, result, {state: 'complete'});
+        for (const [field, value] of Object.entries(result.suggestion.fields)) {
+            if (edited.has(field) || value == null) continue;
+            if (field === 'colors') colors.forEach((control, index) => {control.value = value[index] || '';});
+            else if (fields[field]) fields[field].value = Array.isArray(value) ? value.join(', ') : value;
+        }
+        const missing = result.suggestion.missing || [];
+        metadataStatus.textContent = 'Review all suggestions. Confidence is unavailable.' +
+            (missing.length ? ' Missing or unknown: ' + missing.join(', ') + '.' : '');
+        find('[data-ocr]').textContent = 'Label size OCR: ' + (result.suggestion.ocr_text || '(unreadable)');
+    } catch {
+        if (!element.isConnected || metadata !== request) return;
+        request.state = 'failed';
+        metadataStatus.textContent = 'Metadata extraction failed. Retry or enter the details manually.';
+    }
+    refresh();
+}
+metadataRetry.onclick = () => {if (!metadataRetry.disabled) suggestMetadata();};
 
 function renderGallery(items) {
     const gallery = find('[data-gallery]');
@@ -123,7 +176,8 @@ function renderGallery(items) {
         }
         const pills = document.createElement('div');
         pills.className = 'pills';
-        for (const value of [row.category, row.brand, row.size, ...row.colors].filter(Boolean)) {
+        const sizes = Array.isArray(row.size) ? row.size : [row.size];
+        for (const value of [row.category, row.brand, ...sizes, ...row.colors, ...(row.patterns || []), ...(row.prints || [])].filter(Boolean)) {
             const pill = document.createElement('span');
             pill.textContent = value;
             pills.append(pill);
@@ -156,6 +210,8 @@ function rememberChoice(field, value) {
     }
 }
 function resetDraft() {
+    edited = new Set();
+    invalidateMetadata();
     selected = positions[0];
     photos = {};
     processing = {};
@@ -167,7 +223,9 @@ function captureData() {
     const receipts = Object.fromEntries(positions.map(key => [key, processing[key]?.receipt]));
     const cutouts = Object.fromEntries(positions.map(key => [key, processing[key]?.cutout]));
     return {id: item, session, photos, cutouts, receipts, category: category.value, colors: palette(),
-        brand: brand.value.trim(), size: size.value.trim()};
+        brand: brand.value.trim(), size: listValues(size.value).length ? listValues(size.value) : ['unknown'],
+        patterns: listValues(patterns.value), prints: listValues(prints.value),
+        suggestion: metadata?.suggestion || null, metadata_receipt: metadata?.receipt};
 }
 confirm.onclick = async () => {
     if (confirm.disabled) return;

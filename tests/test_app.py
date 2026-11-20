@@ -16,6 +16,57 @@ from workflow import POSITIONS
 
 
 class PilotTests(unittest.TestCase):
+    def test_metadata_bound_to_cutouts_and_atomic_corrected_save(self):
+        for replay in (False, True):
+            with self.subTest(replay=replay), tempfile.TemporaryDirectory() as root:
+                storage = ListingStorage(root)
+                if replay:
+                    (storage.root / "dataset1").mkdir()
+                    (storage.root / "dataset1" / "one.mov").touch()
+                with patch("gradio.queueing.safe_get_lock", side_effect=asyncio.Lock), \
+                     patch("gradio.utils.safe_get_lock", side_effect=asyncio.Lock), \
+                     patch("gradio.utils.safe_get_stop_event", side_effect=asyncio.Event):
+                    app = create_app(storage, replay=replay)
+                self.addCleanup(app.close)
+                station = next(block for block in app.blocks.values() if hasattr(block, "suggest_metadata"))
+                frame = BytesIO()
+                Image.new("RGB", (4, 4), "red").save(frame, format="PNG")
+                draft = dict(id=str(uuid4()), session="metadata", category="top", colors=["red"],
+                             brand="Test", size=["92", "98"], patterns=["zebra"], prints=["Paw Patrol", "Chase"],
+                             photos=dict.fromkeys(POSITIONS, "data:image/png;base64," + base64.b64encode(frame.getvalue()).decode()),
+                             folder="dataset1", name="one.mov", timestamps=dict.fromkeys(POSITIONS, 1))
+                self.process(station, draft)
+                original = {key: draft[key] for key in ("category", "colors", "brand", "size", "patterns", "prints")}
+                suggestion = dict(fields=dict(original, colors=["blue"]), raw="model output", ocr_text="92 98", uncertainty=None)
+                with patch("app.extract_metadata", side_effect=[ValueError("load failed"), suggestion]) as backend:
+                    with self.assertRaisesRegex(ValueError, "load failed"):
+                        station.suggest_metadata(draft)
+                    result = station.suggest_metadata(draft)
+                    self.assertEqual(backend.call_count, 2)
+                draft.update(suggestion=result["suggestion"], metadata_receipt=result["receipt"])
+                with self.assertRaisesRegex(ValueError, "different cutouts"):
+                    station.confirm_item(dict(draft, suggestion=dict(suggestion, raw="edited")))
+                retaken = dict(draft, id=str(uuid4()))
+                self.process(station, retaken)
+                with self.assertRaisesRegex(ValueError, "different cutouts"):
+                    station.confirm_item(retaken)
+                with patch("PIL.Image.Image.save", side_effect=OSError("full")):
+                    with self.assertRaises(OSError):
+                        station.confirm_item(draft)
+                self.assertEqual(storage.list_session("metadata"), [])
+                self.assertEqual(list(storage.images.iterdir()), [])
+                station.confirm_item(draft)
+                station.confirm_item(draft)
+                rows = ListingStorage(root).list_session("metadata")
+                self.assertEqual(len(rows), 1)
+                for key, value in original.items():
+                    self.assertEqual(rows[0][key], value)
+                self.assertEqual(rows[0]["suggestions"], suggestion)
+                self.assertEqual(rows[0]["corrections"], dict(count=1, fields=["colors"]))
+                gallery = station.open_item(dict(draft, id=str(uuid4())))["gallery"][0]
+                self.assertEqual(gallery["prints"], ["Paw Patrol", "Chase"])
+                self.assertEqual(gallery["size"], ["92", "98"])
+
     def setUp(self):
         def fake_segment(frame, position):
             output = BytesIO()
@@ -77,7 +128,7 @@ class PilotTests(unittest.TestCase):
             station.confirm_item(draft)
             self.assertEqual(self.backend.call_count, calls)
             rows = ListingStorage(root).list_session("pilot")
-            self.assertEqual((rows[0]["brand"], rows[0]["size"]), ("Testmarke", "98/104"))
+            self.assertEqual((rows[0]["brand"], rows[0]["size"]), ("Testmarke", ["98/104"]))
             self.assertIn(("brand", "Testmarke"), storage.choices())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["number"], opened["number"])

@@ -104,7 +104,7 @@ class StorageTests(unittest.TestCase):
         raw = {key: image.convert("RGB") for key, image in photos.items()}
         recording = ("dataset1", "one.mov", dict.fromkeys(POSITIONS, 1))
         def save():
-            return self.storage.save_item(self.review.id, "session", "top", [], photos,
+            return self.storage.save_item(self.review.id, "session", "top", ["blue"], photos,
                                           recording=recording, raw_photos=raw)
         with patch.object(raw["back"], "save", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
@@ -133,10 +133,14 @@ class StorageTests(unittest.TestCase):
         (self.storage.images / f"{self.review.id}-front.png").rename(
             self.storage.images / f"{self.review.id}.png")
         with closing(self.storage._connect()) as db, db:
+            db.execute("UPDATE listings SET size='98/104', size_values='null', colors='[]'")
             db.execute("DELETE FROM item_photos")
             db.execute("UPDATE listings SET front_image_path=? WHERE id=?",
                        (f"{self.review.id}.png", self.review.id))
         restarted = ListingStorage(self.temp.name)
         row = restarted.list_session("legacy")[0]
+        self.assertEqual(row["size"], ["98/104"])
+        self.assertEqual(row["colors"], [])
+        self.assertEqual(row["patterns"], [])
         self.assertEqual(row["photos"], {"front": row["front_image_path"]})
         self.assertTrue(Path(row["photos"]["front"]).exists())

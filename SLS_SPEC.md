@@ -183,4 +183,12 @@ Live capture and development replay share per-position processing state. A retak
 
 ### Processed gallery persistence (A4-23)
 
+### Editable metadata integration (A4-27)
+
+After three approved cutouts complete, the studio invokes the selected frozen Qwen8B adapter through a serialized subprocess boundary. Each GPU request exits before the next starts, including retakes and retries. This implementation trades repeated initialization latency for the measured process-exit resource release. All three views reach the frozen prompt together, retaining the benchmark's known cross-view association limitations.
+
+The response separates normalized fields, original predictions, raw output, size OCR, source positions, intended field sources, configuration identity and timings. Confidence is unavailable. OCR is matched to built-in and saved size options. Unknown size uses `["unknown"]`. Worker edits survive inference and retakes. Automatic values are invalidated on retake. Request identities reject responses from earlier drafts or recordings. A signed receipt binds original suggestions to the approved cutouts, item and session.
+
+New studio confirmations require one or two colors and flat string arrays for sizes, patterns and prints, with at most two patterns. Final values and original suggestions commit with images in the existing transaction. Correction counts compare all six normalized fields, ignoring array order. Manual saves without suggestions have no correction count. Additional JSON columns preserve historical scalar sizes and optional colors on reads. Replay exports include size arrays, patterns and prints.
+
 Confirmation verifies receipts binding each raw frame and approved cutout to its position, item and session. Decode cutouts as RGBA and preserve their native dimensions, RGB pixels and nonuniform alpha. Commit front, label and back PNGs with metadata in the existing writer-locked transaction, cleaning every newly written file on failure. In replay, also commit separate RGB raw stills referenced by `item_raw_photos` for durable ground-truth publication. Recovery retains files referenced by either photo table and removes interrupted orphan files. Older publication jobs use their existing photo records. Gallery responses use saved cutouts, ordered front, label, back by the shared position definitions. Existing RGB and front-only listings remain readable.
