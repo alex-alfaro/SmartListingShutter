@@ -193,6 +193,10 @@ New studio confirmations require one or two colors and flat string arrays for si
 
 Confirmation verifies receipts binding each raw frame and approved cutout to its position, item and session. Decode cutouts as RGBA and preserve their native dimensions, RGB pixels and nonuniform alpha. Commit front, label and back PNGs with metadata in the existing writer-locked transaction, cleaning every newly written file on failure. In replay, also commit separate RGB raw stills referenced by `item_raw_photos` for durable ground-truth publication. Recovery retains files referenced by either photo table and removes interrupted orphan files. Older publication jobs use their existing photo records. Gallery responses use saved cutouts, ordered front, label, back by the shared position definitions. Existing RGB and front-only listings remain readable.
 
+## Server-side diagnostics (A4-30)
+
+Live and replay startup persist timestamped rotating diagnostic logs under the configured data root's `logs` directory and emit diagnostic events to the terminal. Metadata extraction and segmentation callbacks receive generated request IDs linking their start, completion or exception to GPU-worker events. Diagnostics include GPU wait and execution durations, worker exit codes, stderr on failure or timeout, and callback exception tracebacks. Existing retry and correction behavior is preserved. Request IDs propagate into background draft jobs, whose start, completion and failure events include the job ID. Diagnostic events omit callback payloads, images, receipts and prediction results. Separate per-process files support simultaneous app instances.
+
 ## Explicit capture review (A4-32)
 
 Capture review supersedes automatic advancement and automatic metadata extraction. Keep the frozen frame visible during processing and show the resulting cutout until the operator selects another position. Metadata generation requires an explicit action with three ready cutouts. Show editable metadata only after successful extraction. Failed extraction requires retry before confirmation. Empty pattern and print arrays use No pattern and No print placeholders.

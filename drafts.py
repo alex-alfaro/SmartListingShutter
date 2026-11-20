@@ -1,9 +1,9 @@
 """Disk-backed captures and reconnectable, deduplicated inference jobs."""
 
 from contextlib import contextmanager
+from contextvars import copy_context
 import hashlib
 import json
-import logging
 from pathlib import Path
 import shutil
 from threading import Thread
@@ -12,6 +12,8 @@ from uuid import uuid4
 
 from filelock import FileLock, Timeout
 from PIL import Image
+
+from diagnostics import logger
 
 
 class DraftStore:
@@ -66,12 +68,18 @@ class DraftStore:
             lock = FileLock(str(directory / f"{job_id}.lock"), thread_local=False)
             lock.acquire(timeout=0)
             data["jobs"][job_id] = dict(state="running", kind=kind)
+        context = copy_context()
         def run():
+            started = time.monotonic()
+            logger.info("Draft job started kind=%s job=%s", kind, job_id)
             try:
                 result = execute(directory, payload)
                 outcome = dict(state="complete", kind=kind, result=result)
+                logger.info("Draft job completed kind=%s job=%s elapsed=%.3fs",
+                            kind, job_id, time.monotonic() - started)
             except Exception:
-                logging.getLogger(__name__).exception("Draft job failed kind=%s job=%s", kind, job_id)
+                logger.exception("Draft job failed kind=%s job=%s elapsed=%.3fs",
+                                 kind, job_id, time.monotonic() - started)
                 outcome = dict(state="failed", kind=kind, error="Processing failed. Retry the job.")
             try:
                 with self.locked(token, session, item) as (_, data):
@@ -79,7 +87,7 @@ class DraftStore:
             finally:
                 lock.release()
         try:
-            Thread(target=run, daemon=True).start()
+            Thread(target=context.run, args=(run,), daemon=True).start()
         except Exception:
             lock.release()
             raise

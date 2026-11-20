@@ -14,6 +14,7 @@ from PIL import Image
 
 from app import create_app
 from drafts import DraftStore
+from diagnostics import request_id
 from storage import ListingStorage
 
 
@@ -101,8 +102,12 @@ class DraftTests(unittest.TestCase):
             gate = Event()
             def execute(directory, payload):
                 gate.wait(2)
-                return 'done'
-            job = store.submit(token, 'session', 'item', 'test', 'key', lambda *args: None, execute)
+                return request_id.get()
+            context_token = request_id.set('submission-request')
+            try:
+                job = store.submit(token, 'session', 'item', 'test', 'key', lambda *args: None, execute)
+            finally:
+                request_id.reset(context_token)
             duplicate = store.submit(token, 'session', 'item', 'test', 'key', lambda *args: self.fail('duplicate'), execute)
             self.assertEqual(job, duplicate)
             store.cleanup(retention=-1)
@@ -113,3 +118,4 @@ class DraftTests(unittest.TestCase):
                     break
                 time.sleep(.01)
             self.assertEqual(store.poll(token, 'session', 'item', job['job'])['state'], 'complete')
+            self.assertEqual(store.poll(token, 'session', 'item', job['job'])['result'], 'submission-request')

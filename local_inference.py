@@ -6,8 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 from filelock import FileLock
+from diagnostics import logger
 
 ROOT = Path(__file__).resolve().parent
 
@@ -21,12 +23,30 @@ def run_worker(kind, images, size_options=()):
         (directory / "request.json").write_text(json.dumps(dict(
             kind=kind, positions=list(images), size_options=list(size_options))), encoding="utf-8")
         # Shared across app instances on this workstation and released on process death.
+        waiting = time.monotonic()
+        logger.info("Worker waiting for GPU kind=%s", kind)
         with FileLock(str(ROOT / "data" / "studio-gpu.lock")):
-            result = subprocess.run(
-                [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), str(ROOT / "local_inference.py"), str(directory)],
-                cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            started = time.monotonic()
+            logger.info("Worker started kind=%s gpu_wait=%.3fs", kind, started - waiting)
+            try:
+                result = subprocess.run(
+                    [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), str(ROOT / "local_inference.py"), str(directory)],
+                    cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except subprocess.TimeoutExpired as error:
+                stderr = error.stderr or b""
+                if isinstance(stderr, bytes):
+                    stderr = stderr.decode("utf-8", errors="replace")
+                logger.error("Worker timed out kind=%s elapsed=%.3fs stderr=%s",
+                             kind, time.monotonic() - started, stderr)
+                raise
+            except OSError:
+                logger.exception("Worker launch failed kind=%s", kind)
+                raise
+        logger.info("Worker exited kind=%s returncode=%s elapsed=%.3fs",
+                    kind, result.returncode, time.monotonic() - started)
         if result.returncode:
+            logger.error("Worker failed kind=%s stderr=%s", kind, result.stderr)
             raise ValueError("Local model initialization or inference failed. Retry extraction. " + result.stderr[-2000:])
         if kind == "segment":
             return (directory / "cutout.png").read_bytes()
