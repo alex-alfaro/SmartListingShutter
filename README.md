@@ -14,7 +14,7 @@ The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selecte
 
 The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata fields appear only after successful extraction and can then be corrected. Use Generate metadata after reviewing all three cutouts. Failures offer Retry metadata. Empty patterns and prints display No pattern and No print placeholders.
 
-Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests use serialized, short-lived processes, releasing CUDA resources between segmentation and metadata. Each request pays model-loading time. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
+Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
 Run the real-model callback smoke with `.\.venv\Scripts\python.exe studio_smoke.py --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
@@ -39,7 +39,7 @@ To follow the current server log in a second PowerShell terminal, replace `<PID>
 Get-Content .\data\logs\server-<PID>.log -Tail 100 -Wait
 ```
 
-Reproduce the failure and search for `suggest_metadata`. Each callback receives a generated `request` ID shared with its worker events. Draft submissions use `start_capture` and `start_metadata`; their background jobs retain the submitting request ID and log the job ID with completion or failure. Entries record callback start/completion/failure, GPU-lock wait time, worker exit code and elapsed time. Exceptions include tracebacks, and failed or timed-out workers include their captured stderr. Worker execution has a 600-second timeout after GPU-lock acquisition. Worker stderr becomes available after exit or timeout. Successful worker progress output is captured internally.
+Reproduce the failure and search for `suggest_metadata`. Each callback receives a generated `request` ID shared with its worker events. Draft submissions use `start_capture` and `start_metadata`; their background jobs retain the submitting request ID and log the job ID with completion or failure. Entries record callback start/completion/failure, GPU-lock wait time, worker exit code and elapsed time. Exceptions include tracebacks, and failed or timed-out workers include their captured stderr. Warm-worker requests have a 600-second timeout including worker startup and GPU-lock acquisition. One-shot execution times out after 600 seconds after GPU-lock acquisition. Worker stderr becomes available after exit or timeout. Successful worker progress output is captured internally.
 
 Callback arguments, image payloads, receipts and prediction results are omitted from diagnostic events. Exception text and worker stderr can contain library-generated details, so review logs before sharing them. A remote browser or tunnel failure may occur while the server continues processing. Match the failure time to the callback events and inspect the browser Network panel when no callback appears. Restart the app after installing logging changes.
 
@@ -227,3 +227,22 @@ Capture and metadata requests return job IDs promptly. The browser polls once pe
 Metadata and confirmation send capture references instead of image data. The server validates all three current versions and uses its saved files. Retakes invalidate earlier capture sets, and confirmation copies the selected images into the existing permanent listing store. The previous synchronous callback format remains supported for existing callers.
 
 Drafts, replaced captures, job results and preview files are retained for 24 hours of inactivity. Cleanup runs at startup and when opening a new draft, skips active jobs and preserves confirmed listing files. Closing a tab leaves its draft eligible for cleanup. Browser storage failures prevent reload recovery but allow finishing in the current tab. The retention interval is an implementation default.
+
+## Warm inference workers (A4-33)
+
+The default runtime reuses BiRefNet across consecutive captures and Qwen8B across consecutive metadata requests. A model switch, inference error, worker crash or timeout closes the worker. The next request starts a fresh process. Workers exit after 30 idle seconds and on normal application shutdown. This idle timeout is the implementation default. Only one model worker holds the workstation GPU lock at a time, including while warm and idle; another app instance can wait until that worker exits. Metadata size choices and prompt text are refreshed on every request.
+
+Set `SLS_INFERENCE_MODE=oneshot` before starting the app to compare with the prior per-request process lifecycle. `SLS_INFERENCE_PYTHON` still selects the interpreter. Check `Inference profile` log entries for warm/cold state, import and load times, preprocessing, inference, encoding/decoding, total worker time, and metadata generated-token count and peak PyTorch memory. ONNX inference timing includes the session call and transfers. PyTorch memory counters cover PyTorch allocations only. Device memory was separately sampled with `nvidia-smi` for the measurements below.
+
+### Measured local comparison
+
+On 2026-11-20, using the RTX A4500 (20 GB) and the same reviewed Paw Patrol front image and three existing cutouts from `data/studio-smoke/a4-27-v1/replay/images/`:
+
+| Request | Prior one-shot | New cold | New warm |
+| --- | ---: | ---: | ---: |
+| Front cutout | 17.18 s | 16.91 s | 1.78 s |
+| Metadata | 73.59 s | 77.89 s | 11.38 s |
+
+Switching back from metadata to segmentation took 18.50 seconds. Cold metadata loaded for 59.92 seconds and generated 69 tokens in 11.41 seconds; warm metadata generated the same 69 tokens in 10.14 seconds. All measured cutout PNG hashes matched the baseline exactly, and all six normalized metadata fields matched. These are single-image comparison runs, with warm follow-ups; they do not establish latency percentiles or broad model-quality equivalence. First requests after switching or idle expiry still pay loading costs.
+
+The warm segmentation run sampled 17,339 MiB device usage. Warm metadata sampled 11,509 MiB, with 9,934,209,024 bytes peak PyTorch reserved memory. Device measurements include other workstation GPU allocations and transition overlap in sampling. These measurements favor retiring one model before loading the other on this GPU. A six-request segmentation follow-up stabilized near 17,380 MiB device usage, with warm calls of 1.28–1.77 seconds and identical PNG hashes. Closing the worker returned device usage to 1,805 MiB. Full local measurements are retained in `data/a4-33/baseline.json`, `warm.json` and `repeated-segment.json`.
