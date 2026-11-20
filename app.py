@@ -10,6 +10,7 @@ from uuid import uuid4
 from urllib.parse import quote
 
 from startup import configure_certificate_environment
+from diagnostics import configure_logging, diagnose
 configure_certificate_environment()
 
 import gradio as gr
@@ -29,6 +30,7 @@ def create_app(storage=None, *, replay=False):
         fields = [session, data["id"], position, photo, cutout]
         return hmac.new(processing_key, repr(fields).encode(), hashlib.sha256).hexdigest()
 
+    @diagnose("process_shot")
     def process_shot(data):
         position = data["position"]
         if position not in POSITIONS:
@@ -80,6 +82,7 @@ def create_app(storage=None, *, replay=False):
                               data["cutouts"], suggestion], sort_keys=True).encode()
         return hmac.new(processing_key, payload, hashlib.sha256).hexdigest()
 
+    @diagnose("suggest_metadata")
     def suggest_metadata(data):
         _, photos = approved_photos(data)
         sizes = list(dict.fromkeys([*SIZE_OPTIONS, *(value for field, value in storage.choices() if field == "size")]))
@@ -120,6 +123,7 @@ def create_app(storage=None, *, replay=False):
 
 if __name__ == "__main__":
     storage = ListingStorage()
+    configure_logging(storage.root)
     if os.environ.get("SLS_DEV_MODE") == "1":
         import uvicorn
         from replay import replay_routes

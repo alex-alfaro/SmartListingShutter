@@ -29,6 +29,20 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
+## Server diagnostics
+
+Starting `app.py` writes timestamped diagnostic events to the terminal and to `data/logs/server-<PID>.log` in both live and replay modes. `SLS_DATA_DIR` relocates the data root, including logs. The startup message prints the exact log path. Each process has its own file, rotating at 5 MB with three backups. Files from previous process IDs remain available until manually removed.
+
+To follow the current server log in a second PowerShell terminal, replace `<PID>` with the value printed at startup.
+
+```powershell
+Get-Content .\data\logs\server-<PID>.log -Tail 100 -Wait
+```
+
+Reproduce the failure and search for `suggest_metadata`. Each callback receives a generated `request` ID shared with its worker events. Entries record callback start/completion/failure, GPU-lock wait time, worker exit code and elapsed time. Exceptions include tracebacks, and failed or timed-out workers include their captured stderr. Worker execution has a 600-second timeout after GPU-lock acquisition. Worker stderr becomes available after exit or timeout. Successful worker progress output is captured internally.
+
+Callback arguments, image payloads, receipts and prediction results are omitted from diagnostic events. Exception text and worker stderr can contain library-generated details, so review logs before sharing them. A remote browser or tunnel failure may occur while the server continues processing. Match the failure time to the callback events and inspect the browser Network panel when no callback appears. Restart the app after installing logging changes.
+
 ## Prepare the metadata benchmark dataset
 
 ### Owner-supplied offline dataset
