@@ -17,7 +17,7 @@ function setup(getUserMedia, play = async () => {}, enumerateDevices) {
     const element = {isConnected: true, querySelector: s => elements[s]};
     const window = {...control(), removeEventListener(n) {delete this.listeners[n];}};
     let removal;
-    vm.runInNewContext(code, {element, window, navigator: {mediaDevices: {getUserMedia, enumerateDevices}},
+    vm.runInNewContext(code, {freeze: {hidden: true}, element, window, navigator: {mediaDevices: {getUserMedia, enumerateDevices}},
         Option: class {constructor(label, value) {this.label = label; this.value = value;}},
         refresh: () => {snap.disabled = false;}, recordShot: frame => {status.frame = frame;},
         document: {documentElement: {}, createElement: () => {

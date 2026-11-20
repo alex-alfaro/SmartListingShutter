@@ -19,11 +19,68 @@ from storage import ListingStorage
 from workflow import POSITIONS, validate_review
 from local_inference import segment_png, extract_metadata
 from metadata import SIZE_OPTIONS, validate_metadata
+from drafts import DraftStore
+from uuid import UUID
+from PIL import Image
 
 
 def create_app(storage=None, *, replay=False):
     storage = storage or ListingStorage()
     processing_key = secrets.token_bytes(32)
+    drafts = DraftStore(storage.root)
+    previews = storage.root / "draft-previews"
+    previews.mkdir(exist_ok=True)
+
+    def owner(data):
+        return os.getenv("SLS_SESSION_ID") or data["session"], data["id"]
+
+    def create_draft(data):
+        drafts.cleanup()
+        return dict(draft=drafts.create(*owner(data)))
+
+    @diagnose("start_capture")
+    def start_capture(data):
+        position = data["position"]
+        if position not in POSITIONS:
+            raise ValueError("Unknown capture position.")
+        reference = UUID(data["capture"]).hex
+        def prepare(directory, manifest):
+            if manifest.get("confirmed"):
+                raise ValueError("Item already confirmed. Open a new item.")
+            if manifest["captures"].get(position) == reference:
+                return reference
+            if manifest["captures"].get(position) != data.get("previous"):
+                raise ValueError("A newer capture already exists.")
+            frame = decode_snap(data["photo"])
+            frame.save(directory / f"{reference}-raw.png")
+            frame.save(previews / f"{data['draft']}-{reference}-raw.png")
+            manifest["captures"][position] = reference
+            return reference
+        def execute(directory, reference):
+            with Image.open(directory / f"{reference}-raw.png") as frame:
+                png = segment_png(frame.copy(), position)
+            (directory / f"{reference}-cutout.png").write_bytes(png)
+            preview = previews / f"{data['draft']}-{reference}.png"
+            preview.write_bytes(png)
+            return dict(capture=reference, cutout="/gradio_api/file=" + quote(str(preview)))
+        result = drafts.submit(data["draft"], *owner(data), "segment", reference, prepare, execute)
+        return dict(result, raw="/gradio_api/file=" + quote(str(previews / f"{data['draft']}-{reference}-raw.png")))
+
+    def poll_job(data):
+        return drafts.poll(data["draft"], *owner(data), data["job"])
+
+    @diagnose("start_metadata")
+    def start_metadata(data):
+        captures = data["captures"]
+        key = json.dumps(captures, sort_keys=True)
+        def prepare(directory, manifest):
+            _, images = drafts.images(directory, manifest, captures)
+            return images
+        def execute(directory, images):
+            sizes = list(dict.fromkeys([*SIZE_OPTIONS, *(value for field, value in storage.choices() if field == "size")]))
+            return dict(suggestion=extract_metadata(images, sizes), captures=captures)
+        return drafts.submit(data["draft"], *owner(data), "metadata", key, prepare, execute)
+
 
     def receipt(data, position, photo, cutout):
         session = os.getenv("SLS_SESSION_ID") or data["session"]
@@ -62,6 +119,9 @@ def create_app(storage=None, *, replay=False):
                 logging.warning("Ground truth still pending for %s/%s: %s", folder, name, error)
 
     def approved_photos(data):
+        if "draft" in data:
+            with drafts.locked(data["draft"], *owner(data)) as (directory, manifest):
+                return drafts.images(directory, manifest, data["captures"])
         if set(data["photos"]) != set(POSITIONS):
             raise ValueError("Capture all positions first.")
         cutouts = data.get("cutouts", {})
@@ -90,11 +150,22 @@ def create_app(storage=None, *, replay=False):
         return dict(suggestion=suggestion, receipt=metadata_receipt(data, suggestion))
 
     def confirm_item(data):
-        raw_photos, photos = approved_photos(data)
+        if "draft" in data:
+            with drafts.locked(data["draft"], *owner(data)) as (directory, manifest):
+                images = drafts.images(directory, manifest, data["captures"])
+                result = manifest["jobs"].get(data["metadata_job"], {})
+                if result.get("state") != "complete" or result["result"]["captures"] != data["captures"]:
+                    raise ValueError("Extract metadata for the current captures first.")
+                saved = confirm_stored(dict(data, suggestion=result["result"]["suggestion"]), *images)
+                manifest["confirmed"] = True
+                return saved
+        return confirm_stored(data, *approved_photos(data))
+
+    def confirm_stored(data, raw_photos, photos):
         final = validate_metadata(data["category"], data["colors"], data.get("brand", ""),
                                   data.get("size", ["unknown"]), data.get("patterns", []), data.get("prints", []))
         suggestion = data.get("suggestion")
-        if suggestion is not None:
+        if suggestion is not None and "draft" not in data:
             proof = data.get("metadata_receipt", "")
             if not isinstance(proof, str) or not hmac.compare_digest(proof, metadata_receipt(data, suggestion)):
                 raise ValueError("Metadata suggestions belong to different cutouts. Retry extraction.")
@@ -117,7 +188,7 @@ def create_app(storage=None, *, replay=False):
         return item
 
     with gr.Blocks(analytics_enabled=False, title="SmartListingShutter") as app:
-        camera_preview([open_item, confirm_item, process_shot, suggest_metadata], replay=replay)
+        camera_preview([open_item, confirm_item, process_shot, suggest_metadata, create_draft, start_capture, start_metadata, poll_job], replay=replay)
     return app
 
 
@@ -129,7 +200,7 @@ if __name__ == "__main__":
         from replay import replay_routes
 
         app = gr.mount_gradio_app(replay_routes(storage.root), create_app(storage, replay=True),
-                                  path="/", allowed_paths=[str(storage.images)])
+                                  path="/", allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])
         uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("GRADIO_SERVER_PORT", 7860)))
     else:
-        create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images)])
+        create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])

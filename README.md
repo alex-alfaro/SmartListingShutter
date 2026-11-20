@@ -12,7 +12,7 @@ A4-12 will benchmark local models on existing BiRefNet cutouts and public single
 
 The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selected Transformers 4.57.1 inference stack. Gradio 6.31 requires an incompatible Hub version.
 
-The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata failures allow manual confirmation or Retry metadata.
+The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata fields appear only after successful extraction and can then be corrected. Use Generate metadata after reviewing all three cutouts. Failures offer Retry metadata. Empty patterns and prints display No pattern and No print placeholders.
 
 Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests use serialized, short-lived processes, releasing CUDA resources between segmentation and metadata. Each request pays model-loading time. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
@@ -39,7 +39,7 @@ To follow the current server log in a second PowerShell terminal, replace `<PID>
 Get-Content .\data\logs\server-<PID>.log -Tail 100 -Wait
 ```
 
-Reproduce the failure and search for `suggest_metadata`. Each callback receives a generated `request` ID shared with its worker events. Entries record callback start/completion/failure, GPU-lock wait time, worker exit code and elapsed time. Exceptions include tracebacks, and failed or timed-out workers include their captured stderr. Worker execution has a 600-second timeout after GPU-lock acquisition. Worker stderr becomes available after exit or timeout. Successful worker progress output is captured internally.
+Reproduce the failure and search for `suggest_metadata`. Each callback receives a generated `request` ID shared with its worker events. Draft submissions use `start_capture` and `start_metadata`; their background jobs retain the submitting request ID and log the job ID with completion or failure. Entries record callback start/completion/failure, GPU-lock wait time, worker exit code and elapsed time. Exceptions include tracebacks, and failed or timed-out workers include their captured stderr. Worker execution has a 600-second timeout after GPU-lock acquisition. Worker stderr becomes available after exit or timeout. Successful worker progress output is captured internally.
 
 Callback arguments, image payloads, receipts and prediction results are omitted from diagnostic events. Exception text and worker stderr can contain library-generated details, so review logs before sharing them. A remote browser or tunnel failure may occur while the server continues processing. Match the failure time to the callback events and inspect the browser Network panel when no callback appears. Restart the app after installing logging changes.
 
@@ -91,7 +91,7 @@ On startup and camera switch, the studio requests native video up to 2560 × 144
 3. Choose the shape, select or type up to two colors, and select or type a brand and size. Saved color, brand and size values become available for later items. Confirm saves the complete set and opens the next numbered item. Each frozen frame is processed by the owner-selected BiRefNet model. Confirmation requires all three current cutouts to succeed.
 4. Review confirmed items below the camera, newest first. Existing single-photo listings show their saved front.
 
-Pending photos are held in the browser until confirmation. Reloading discards the pending set. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
+Pending captures are stored as versioned backend draft files. The tab retains opaque references to reconnect after reload. Item numbers are reserved up front, so gaps are possible. The gallery is read-only. The session identifier below it can be supplied as `SLS_SESSION_ID` before launch to reopen an earlier session.
 
 Confirmed cutouts and replay-only raw stills live in `data/images/` and metadata in `data/listings.sqlite3`. These paths are relative to the project directory regardless of the launch directory. Override the root with `SLS_DATA_DIR`. Back up the entire directory together while the app is stopped.
 
@@ -213,3 +213,17 @@ Live capture and development replay process each captured position through the l
 Confirmation stores the approved front, label and back as RGBA PNGs. The gallery shows the saved front as primary and label/back as secondary views, including after reload or restart. In development mode, separate raw RGB stills are committed with the cutouts and used for ground-truth export and publication retries. Live capture persists the cutouts. Legacy listings retain their existing photos, including front-only entries. Run `node --test tests/test_station.cjs` for live/replay processing, retry and stale-response regression coverage.
 
 New cutout filenames use `<item-id>-front.png`, `<item-id>-label.png` and `<item-id>-back.png`. Replay raw stills use `<item-id>-raw-<position>.png`. Historical filenames are resolved through their stored database paths.
+
+### Explicit capture review (A4-32)
+
+Snap immediately processes the frozen frame. The preview stays frozen with a processing indicator and then displays the cutout. Select the next position thumbnail to continue. Retake first resumes the preview; click again to capture. Generate metadata explicitly after reviewing all three cutouts. Metadata fields remain hidden until extraction succeeds. Retakes hide the fields again until fresh extraction succeeds, preserving prior corrections.
+
+## Backend drafts and processing jobs (A4-31)
+
+Capture uploads create raw PNG and processed cutout files under `data/drafts/<draft-token>/`. Preview PNGs live under `data/draft-previews/`. Both locations follow `SLS_DATA_DIR`. Draft tokens scope access to an item and session. Keep the browser tab and its session storage to resume the same draft after reload.
+
+Capture and metadata requests return job IDs promptly. The browser polls once per second and can reconnect after a connection failure. Retry reuses an existing running/completed job; failed jobs can run again. Restarted servers retain completed results and report interrupted jobs as retryable failures. GPU execution remains serialized by the existing inference worker lock.
+
+Metadata and confirmation send capture references instead of image data. The server validates all three current versions and uses its saved files. Retakes invalidate earlier capture sets, and confirmation copies the selected images into the existing permanent listing store. The previous synchronous callback format remains supported for existing callers.
+
+Drafts, replaced captures, job results and preview files are retained for 24 hours of inactivity. Cleanup runs at startup and when opening a new draft, skips active jobs and preserves confirmed listing files. Closing a tab leaves its draft eligible for cleanup. Browser storage failures prevent reload recovery but allow finishing in the current tab. The retention interval is an implementation default.

@@ -8,6 +8,8 @@ const patterns = find('[data-patterns]');
 const prints = find('[data-prints]');
 const metadataStatus = find('[data-metadata-status]');
 const metadataRetry = find('[data-metadata-retry]');
+const metadataFields = find('[data-metadata-fields]');
+const processingIndicator = find('[data-processing-indicator]');
 const fields = {category, brand, size, patterns, prints};
 let metadata = null;
 let edited = new Set();
@@ -21,8 +23,28 @@ const message = find('[data-message]');
 let session = sessionStorage.getItem('sls-session') || crypto.randomUUID();
 sessionStorage.setItem('sls-session', session);
 let item = crypto.randomUUID();
+let draft = null;
+let draftPromise = null;
+async function ensureDraft() {
+    if (!draftPromise) draftPromise = server.create_draft({session, id: item});
+    draft = (await draftPromise).draft;
+    return draft;
+}
+async function waitJob(job, valid) {
+    while (element.isConnected && valid()) {
+        const state = await server.poll_job({session, id: item, draft, job});
+        if (state.state === 'complete') return state.result;
+        if (state.state === 'failed') throw Object.assign(Error(state.error), {jobFailed: true});
+        await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    throw Error('Capture changed');
+}
+function rememberDraft() {
+    try { sessionStorage.setItem('sls-draft', JSON.stringify({item, draft, photos, processing, timestamps, metadata, active})); }
+    catch { message.textContent = 'Browser storage unavailable. Keep this tab open to finish the item.'; }
+}
 let selected = positions[0];
-// Pending frames stay in the tab until the operator saves them.
+// Uploaded captures are retained as versioned files on the server.
 let photos = {};
 let processing = {};
 const retry = find('[data-retry]');
@@ -57,17 +79,21 @@ function refresh() {
     retry.disabled = locked;
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
     snap.disabled = !ready || !sourceReady() || locked || frozen;
-    for (const control of Object.values(fields)) control.disabled = locked;
-    for (const color of colors) color.disabled = locked;
-    metadataRetry.hidden = metadata?.state !== 'failed';
-    metadataRetry.disabled = locked;
-    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value || !palette().length || metadata?.state === 'processing';
+    metadataFields.hidden = metadata?.state !== 'complete';
+    for (const control of Object.values(fields)) control.disabled = locked || metadataFields.hidden;
+    for (const color of colors) color.disabled = locked || metadataFields.hidden;
+    metadataRetry.hidden = metadata?.state === 'complete';
+    metadataRetry.textContent = metadata?.state === 'failed' ? 'Retry metadata' : 'Generate metadata';
+    metadataRetry.disabled = locked || count !== positions.length || metadata?.state === 'processing';
+    processingIndicator.hidden = !frozen;
+    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value || !palette().length || metadata?.state !== 'complete';
     confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
 function recordShot(url, timestamp) {
     invalidateMetadata();
     const position = selected;
-    delete processing[position];
+    const previous = processing[position]?.capture || null;
+    processing[position] = {capture: crypto.randomUUID().replaceAll('-', ''), previous};
     photos[selected] = url;
     if (clipList) timestamps[selected] = timestamp;
     frozen = true;
@@ -76,40 +102,49 @@ function recordShot(url, timestamp) {
     message.textContent = 'Captured ' + selected + '.';
     refresh();
     processPhoto(position);
-    setTimeout(() => {
-        if (!element.isConnected) return;
-        freeze.hidden = true;
-        freeze.removeAttribute('src');
-        frozen = false;
-        selected = positions.find(key => !photos[key]) || selected;
-        refresh();
-    }, 1000);
+
 }
 async function processPhoto(position) {
     if (processing[position]?.state === 'processing') return;
-    const shot = {state: 'processing'};
+    frozen = true;
+    const shot = {...processing[position], state: 'processing'};
     processing[position] = shot;
     message.textContent = 'Processing ' + position + '…';
     refresh();
     try {
-        const result = await server.process_shot({session, id: item, position, photo: photos[position]});
+        await ensureDraft();
+        if (!shot.job) {
+            const submitted = await server.start_capture({session, id: item, draft, position,
+                capture: shot.capture, previous: shot.previous, photo: photos[position]});
+            shot.job = submitted.job;
+            photos[position] = submitted.raw;
+            rememberDraft();
+        }
+        const result = await waitJob(shot.job, () => processing[position] === shot);
         if (!element.isConnected || processing[position] !== shot) return;
-        if (!result?.cutout || !result?.receipt) throw Error('Incomplete processing response');
+        if (!result?.cutout || !result?.capture) throw Error('Incomplete processing response');
         Object.assign(shot, result, {state: 'complete'});
+        photos[position] = result.cutout;
+        rememberDraft();
         message.textContent = position + ' cutout ready.';
-        if (positions.every(key => processing[key]?.state === 'complete')) suggestMetadata();
-    } catch {
+        if (selected === position) freeze.src = result.cutout;
+    } catch (error) {
         if (!element.isConnected || processing[position] !== shot) return;
+        if (error.jobFailed) delete shot.job;
         shot.state = 'failed';
         message.textContent = 'Could not process ' + position + '. Select it to retry processing or retake.';
     }
+    frozen = false;
     refresh();
 }
 retry.onclick = () => {
     if (!retry.disabled && processing[selected]?.state === 'failed') processPhoto(selected);
 };
 for (const slot of slots) slot.onclick = () => {
+    if (slot.disabled) return;
     selected = slot.dataset.position;
+    freeze.hidden = !photos[selected];
+    freeze.src = processing[selected]?.cutout || photos[selected] || '';
     refresh();
 };
 for (const [field, control] of Object.entries(fields)) {
@@ -124,20 +159,24 @@ function invalidateMetadata() {
     metadata = null;
     for (const [field, control] of Object.entries(fields)) if (!edited.has(field)) control.value = '';
     if (!edited.has('colors')) for (const color of colors) color.value = '';
-    metadataStatus.textContent = 'Suggestions start when all cutouts are ready.';
+    metadataStatus.textContent = 'Generate metadata after reviewing all three cutouts.';
     find('[data-ocr]').textContent = '';
 }
 async function suggestMetadata() {
-    if (metadata?.state === 'processing') return;
+    if (metadataRetry.disabled) return;
     const request = {state: 'processing'};
     metadata = request;
     metadataStatus.textContent = 'Waiting for GPU, loading local metadata model and extracting suggestions…';
     refresh();
     try {
-        const result = await server.suggest_metadata(captureData());
+        const submitted = await server.start_metadata(captureData());
+        request.job = submitted.job;
+        rememberDraft();
+        const result = await waitJob(request.job, () => metadata === request);
         if (!element.isConnected || metadata !== request) return;
-        if (!result?.suggestion?.fields || !result?.receipt) throw Error('Incomplete metadata response');
+        if (!result?.suggestion?.fields) throw Error('Incomplete metadata response');
         Object.assign(request, result, {state: 'complete'});
+        rememberDraft();
         for (const [field, value] of Object.entries(result.suggestion.fields)) {
             if (edited.has(field) || value == null) continue;
             if (field === 'colors') colors.forEach((control, index) => {control.value = value[index] || '';});
@@ -150,7 +189,7 @@ async function suggestMetadata() {
     } catch {
         if (!element.isConnected || metadata !== request) return;
         request.state = 'failed';
-        metadataStatus.textContent = 'Metadata extraction failed. Retry or enter the details manually.';
+        metadataStatus.textContent = 'Metadata extraction failed or disconnected. Retry to reconnect or run again.';
     }
     refresh();
 }
@@ -188,6 +227,10 @@ function renderGallery(items) {
     }
 }
 async function loadItem() {
+    const saved = sessionStorage.getItem('sls-draft');
+    let restored = null;
+    try { restored = saved ? JSON.parse(saved) : null; } catch {}
+    if (restored) item = restored.item;
     ready = false;
     refresh();
     try {
@@ -198,6 +241,30 @@ async function loadItem() {
         for (const [field, value] of result.choices) rememberChoice(field, value);
         if (clipList && !active) await loadClips(result.version);
         ready = true;
+        if (restored) {
+            try {
+                item = restored.item;
+                draft = restored.draft;
+                draftPromise = Promise.resolve({draft});
+                photos = restored.photos;
+                processing = restored.processing;
+                timestamps = restored.timestamps;
+                if (clipList && restored.active) {
+                    active = restored.active;
+                    video.src = active.url;
+                    video.load();
+                }
+                for (const key of positions) {
+                    if (processing[key]?.state === 'processing') {
+                        processing[key].state = 'reconnecting';
+                        processPhoto(key);
+                    }
+                }
+                // Reuse the stored metadata job through the same deduplicated request.
+                refresh();
+                if (restored.metadata) suggestMetadata();
+            } catch { message.textContent = 'Could not restore the draft. Capture a new item.'; }
+        }
     } catch {
         message.textContent = 'Could not open the item. Reload to reconnect.';
     }
@@ -210,19 +277,23 @@ function rememberChoice(field, value) {
     }
 }
 function resetDraft() {
+    draft = null;
+    draftPromise = null;
+    sessionStorage.setItem('sls-draft', '');
     edited = new Set();
     invalidateMetadata();
     selected = positions[0];
     photos = {};
     processing = {};
+    frozen = false;
+    freeze.hidden = true;
     timestamps = {};
     brand.value = size.value = category.value = '';
     for (const color of colors) color.value = '';
 }
 function captureData() {
-    const receipts = Object.fromEntries(positions.map(key => [key, processing[key]?.receipt]));
-    const cutouts = Object.fromEntries(positions.map(key => [key, processing[key]?.cutout]));
-    return {id: item, session, photos, cutouts, receipts, category: category.value, colors: palette(),
+    const captures = Object.fromEntries(positions.map(key => [key, processing[key]?.capture]));
+    return {id: item, session, draft, captures, metadata_job: metadata?.job, category: category.value, colors: palette(),
         brand: brand.value.trim(), size: listValues(size.value).length ? listValues(size.value) : ['unknown'],
         patterns: listValues(patterns.value), prints: listValues(prints.value),
         suggestion: metadata?.suggestion || null, metadata_receipt: metadata?.receipt};
@@ -243,7 +314,7 @@ confirm.onclick = async () => {
             return;
         }
         publicationPending = false;
-        if (active) markAnnotated(clipList.querySelector('[aria-current]'));
+        if (active && clipList.querySelector('[aria-current]')) markAnnotated(clipList.querySelector('[aria-current]'));
     } catch {
         message.textContent = 'Confirmation failed. Your photos are ready to retry.';
         saving = false;
