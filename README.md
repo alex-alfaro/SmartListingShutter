@@ -6,9 +6,17 @@ A local workstation app for turning children's clothing captures into worker-rev
 
 ## Next milestone — searchable metadata
 
-A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Model benchmarking and integration remain pending. The current studio uses manually reviewed metadata.
+A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Benchmarking selected Qwen3-VL-8B NF4. The studio now provides editable local suggestions and retains worker-reviewed final metadata.
 
 ## Development
+
+The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selected Transformers 4.57.1 inference stack. Gradio 6.31 requires an incompatible Hub version.
+
+The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata failures allow manual confirmation or Retry metadata.
+
+Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests use serialized, short-lived processes, releasing CUDA resources between segmentation and metadata. Each request pays model-loading time. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
+
+Run the real-model callback smoke with `.\.venv\Scripts\python.exe studio_smoke.py --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
 On Windows, create an isolated environment from the repository root:
 
@@ -16,6 +24,7 @@ On Windows, create an isolated environment from the repository root:
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe benchmark_assets.py
+.\.venv\Scripts\python.exe metadata_assets.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe app.py
 ```
@@ -185,7 +194,7 @@ Fashion Florence has a broad fashion-tag schema. Its unsupported brand, pattern 
 
 ## Snap processing
 
-Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. The first shot loads the CUDA model. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, approved cutout bytes, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
+Live capture and development replay process each captured position through the local BiRefNet boundary. Install the pinned GPU dependencies and checkpoints with the development commands above. Each shot loads the CUDA model in a short-lived worker. Metadata edits reuse completed cutouts. Retakes invalidate the earlier result, and recording changes discard outstanding results from the previous draft. Confirmation verifies processing receipts bound to the current raw frame, approved cutout bytes, item, session and position. Receipts last for the running app instance. After restarting the app, reload the tab and recapture pending shots.
 
 Confirmation stores the approved front, label and back as RGBA PNGs. The gallery shows the saved front as primary and label/back as secondary views, including after reload or restart. In development mode, separate raw RGB stills are committed with the cutouts and used for ground-truth export and publication retries. Live capture persists the cutouts. Legacy listings retain their existing photos, including front-only entries. Run `node --test tests/test_station.cjs` for live/replay processing, retry and stale-response regression coverage.
 

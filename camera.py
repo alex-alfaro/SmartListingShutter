@@ -12,6 +12,7 @@ import gradio as gr
 
 
 from workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
+from metadata import SIZE_OPTIONS
 
 
 def camera_preview(functions, *, replay=False):
@@ -37,7 +38,7 @@ def camera_preview(functions, *, replay=False):
                     '<button data-start>Start camera</button><button data-stop disabled>Stop camera</button>')
     template = template.replace("{{source-attributes}}", attributes).replace("<!--source-controls-->", controls)
     scripts = ("station.js", "snap.js", "replay.js" if replay else "camera.js")
-    for key, values in (("categories", CATEGORIES), ("brands", BRANDS), ("sizes", SIZES), ("colors", COLORS)):
+    for key, values in (("categories", CATEGORIES), ("brands", BRANDS), ("sizes", SIZE_OPTIONS), ("colors", COLORS)):
         template = template.replace(f"<!--{key}-->", options(values))
     return gr.HTML(value=template,
                    css_template=(base / "station.css").read_text(),

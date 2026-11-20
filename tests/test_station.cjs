@@ -13,7 +13,7 @@ function setup(replay = false) {
     });
     const find = name => controls[name] ||= node();
     const colors = [node(), node()];
-    const timers = [], requests = [], saved = [];
+    const timers = [], requests = [], saved = [], metadataRequests = [];
     const context = {
         element: {isConnected: true, querySelector: name => name === '[data-clips]' && !replay ? null : find(name),
             querySelectorAll: name => name === '[data-position]' ? slots : colors},
@@ -22,6 +22,7 @@ function setup(replay = false) {
         snap: find('[data-snap]'), sourceReady: () => true,
         setTimeout: callback => timers.push(callback),
         server: {process_shot: data => new Promise((resolve, reject) => requests.push({data, resolve, reject})),
+            suggest_metadata: data => new Promise((resolve, reject) => metadataRequests.push({data, resolve, reject})),
             confirm_item: async data => {saved.push(data); throw Error('test save');}},
         document: {createElement: node}, Option: class {},
         window: {confirm: () => true}, status: node(),
@@ -31,6 +32,9 @@ function setup(replay = false) {
     vm.runInContext(fs.readFileSync('station.js', 'utf8') + (replay ? '\n' + fs.readFileSync('replay.js', 'utf8') : '') + `
         ready = true;
         category.value = 'dress';
+        edited.add('category');
+        colors[0].value = 'red';
+        edited.add('colors');
         globalThis.api = {recordShot, resetDraft, refresh, processPhoto, captureData, renderGallery,
             select: key => {selected = key; refresh();},
             states: () => processing, setCategory: value => {category.value = value; refresh();}};
@@ -39,7 +43,8 @@ function setup(replay = false) {
         find('[data-clips]').querySelector = () => null;
         vm.runInContext("selectClip({url: 'clip', name: 'one.mov', folder: 'dataset1'}, {setAttribute() {}}); category.value = 'dress';", context);
     }
-    return {api: context.api, controls, requests, saved, context, timers,
+    vm.runInContext("category.value = 'dress'; edited.add('category'); colors[0].value = 'red'; edited.add('colors');", context);
+    return {api: context.api, controls, requests, saved, context, timers, metadataRequests,
         thaw() {timers.splice(0).forEach(callback => callback());}};
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -55,6 +60,9 @@ for (const replay of [false, true]) test(`front to label to back processing (${r
         request.resolve({cutout: 'cutout-' + position, receipt: 'receipt-' + position});
         await settle();
     }
+    assert.equal(ui.controls['[data-confirm]'].disabled, true);
+    ui.metadataRequests[0].resolve({suggestion: {fields: {category: 'top', colors: ['blue']}, missing: []}, receipt: 'metadata-proof'});
+    await settle();
     assert.equal(ui.controls['[data-confirm]'].disabled, false);
     ui.api.setCategory('top');
     assert.equal(ui.requests.length, 3);
@@ -110,4 +118,85 @@ test('gallery renders saved front first with matching secondary views and legacy
     card = ui.controls['[data-gallery]'].children[0];
     assert.equal(card.children[1].children[0].src, 'legacy-front');
     assert.equal(card.children[1].children.length, 2);
+});
+
+async function finishCutouts(ui) {
+    for (const position of ['front', 'label', 'back']) {
+        ui.api.select(position);
+        ui.api.recordShot('raw-' + position, 1);
+        ui.thaw();
+        ui.requests.at(-1).resolve({cutout: 'cutout-' + position, receipt: 'proof-' + position});
+        await settle();
+    }
+}
+const metadataResult = () => ({suggestion: {fields: {category: 'top', colors: ['blue'], brand: 'Model brand',
+    size: ['98/104'], patterns: ['zebra'], prints: ['Paw Patrol', 'Chase']}, missing: [], ocr_text: '98 / 104'}, receipt: 'proof'});
+
+test('metadata preserves edits during inference and records arrays and original suggestions', async () => {
+    const ui = setup();
+    await finishCutouts(ui);
+    ui.controls['[data-brand]'].value = 'Worker brand';
+    ui.controls['[data-brand]'].oninput();
+    ui.metadataRequests[0].resolve(metadataResult());
+    await settle();
+    const data = ui.api.captureData();
+    assert.equal(data.brand, 'Worker brand');
+    assert.equal(data.category, 'dress');
+    assert.equal(data.suggestion.fields.brand, 'Model brand');
+    assert.deepEqual(Array.from(data.size), ['98/104']);
+    assert.deepEqual(Array.from(data.patterns), ['zebra']);
+    assert.deepEqual(Array.from(data.prints), ['Paw Patrol', 'Chase']);
+    assert.equal(ui.requests.length, 3);
+    assert.match(ui.controls['[data-ocr]'].textContent, /98 \/ 104/);
+});
+
+for (const reset of ['retake', 'recording', 'new item']) test(`metadata discards stale response after ${reset}`, async () => {
+    const ui = setup(true);
+    await finishCutouts(ui);
+    if (reset === 'retake') {
+        ui.api.select('front');
+        ui.api.recordShot('retake', 2);
+        ui.thaw();
+    } else if (reset === 'recording') {
+        vm.runInContext("selectClip({url: 'other', name: 'two.mov', folder: 'dataset1'}, {setAttribute() {}});", ui.context);
+    } else ui.api.resetDraft();
+    ui.metadataRequests[0].resolve(metadataResult());
+    await settle();
+    assert.equal(ui.api.captureData().suggestion, null);
+    assert.equal(ui.controls['[data-brand]'].value, '');
+});
+
+test('retakes clear automatic fields while retaining worker corrections', async () => {
+    const ui = setup();
+    await finishCutouts(ui);
+    ui.metadataRequests[0].resolve(metadataResult());
+    await settle();
+    ui.controls['[data-prints]'].value = 'Chase';
+    ui.controls['[data-prints]'].oninput();
+    ui.api.select('label'); ui.api.recordShot('retake', 2); ui.thaw();
+    assert.equal(ui.controls['[data-brand]'].value, '');
+    assert.equal(ui.controls['[data-prints]'].value, 'Chase');
+    assert.equal(ui.api.captureData().suggestion, null);
+    ui.requests.at(-1).resolve({cutout: 'new-label', receipt: 'new-proof'});
+    await settle();
+    assert.equal(ui.metadataRequests.length, 2);
+    ui.metadataRequests[1].resolve(metadataResult());
+    await settle();
+    assert.equal(ui.controls['[data-prints]'].value, 'Chase');
+});
+
+test('metadata failure permits manual review and retry reuses all cutouts', async () => {
+    const ui = setup();
+    await finishCutouts(ui);
+    ui.metadataRequests[0].reject(Error('CUDA'));
+    await settle();
+    assert.equal(ui.controls['[data-metadata-retry]'].hidden, false);
+    assert.equal(ui.controls['[data-confirm]'].disabled, false);
+    ui.controls['[data-metadata-retry]'].onclick();
+    ui.controls['[data-metadata-retry]'].onclick();
+    assert.equal(ui.metadataRequests.length, 2);
+    assert.equal(ui.requests.length, 3);
+    ui.metadataRequests[1].resolve(metadataResult());
+    await settle();
+    assert.equal(ui.controls['[data-metadata-retry]'].hidden, true);
 });
