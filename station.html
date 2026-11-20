@@ -3,6 +3,7 @@
 <header><span class="mark">◉</span><h1>Capture studio</h1></header>
 <div class="workspace"><section class="camera"><div class="stage">
 <video muted playsinline {{source-attributes}}></video><img data-freeze hidden alt="Frozen shot">
+<span data-processing-indicator hidden role="status">Processing...</span>
 <span class="badge" data-target>Front</span></div>
 <div class="toolbar"><button data-snap class="primary" disabled>Snap front</button>
 <button data-retry hidden>Retry processing</button>
@@ -12,6 +13,7 @@
 <p role="status" aria-live="polite">Loading preview…</p></section>
 <aside><h2>Item <span data-number>…</span></h2><div class="slots"><!--slots--></div></aside></div>
 <section class="metadata"><div><h2>Item details</h2><small data-count>0 photos</small></div>
+<div data-metadata-fields hidden>
 <label>Shape<select data-category><option value="">Choose shape</option><!--categories--></select></label>
 <label>Brand<input data-brand list="sls-brands" placeholder="Choose or enter brand"></label>
 <datalist id="sls-brands"><!--brands--></datalist>
@@ -21,10 +23,11 @@
 <input list="sls-colors" aria-label="First color" placeholder="Choose or enter color">
 <input list="sls-colors" aria-label="Second color" placeholder="Second color (optional)">
 <datalist id="sls-colors"><!--colors--></datalist></fieldset>
-<label>Patterns (up to two, comma-separated)<input data-patterns placeholder="stripes, zebra"></label>
-<label>Prints (comma-separated)<input data-prints placeholder="Paw Patrol, Chase"></label>
-<p data-metadata-status role="status" aria-live="polite">Suggestions start when all cutouts are ready.</p>
-<p data-ocr></p><button data-metadata-retry hidden>Retry metadata</button>
+<label>Patterns (up to two, comma-separated)<input data-patterns placeholder="No pattern"></label>
+<label>Prints (comma-separated)<input data-prints placeholder="No print"></label>
+</div>
+<p data-metadata-status role="status" aria-live="polite">Generate metadata after reviewing all three cutouts.</p>
+<p data-ocr></p><button data-metadata-retry disabled>Generate metadata</button>
 <button data-confirm class="primary" disabled>Confirm item</button></section>
 <p data-message aria-live="polite"></p><section><h2>Confirmed items</h2><div class="gallery" data-gallery></div></section>
 <small data-session></small></main>
