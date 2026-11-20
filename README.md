@@ -10,11 +10,13 @@ A4-12 will benchmark local models on existing BiRefNet cutouts and public single
 
 ## Development
 
+The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selected Transformers 4.57.1 inference stack. Gradio 6.31 requires an incompatible Hub version.
+
 The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata failures allow manual confirmation or Retry metadata.
 
-Install `requirements-benchmark.txt` in the inference environment and download assets with `metadata_assets.py`. Set `SLS_INFERENCE_PYTHON` to that environment's absolute Python executable when it differs from the app environment. The default is the app interpreter. GPU requests use serialized, short-lived processes, releasing CUDA resources between segmentation and metadata. Each request pays model-loading time. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
+Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests use serialized, short-lived processes, releasing CUDA resources between segmentation and metadata. Each request pays model-loading time. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
-Run the real-model callback smoke with `.\.venv\Scripts\python.exe studio_smoke.py --output data/studio-smoke/new-run` after setting `SLS_INFERENCE_PYTHON`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
+Run the real-model callback smoke with `.\.venv\Scripts\python.exe studio_smoke.py --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
 On Windows, create an isolated environment from the repository root:
 
@@ -22,6 +24,7 @@ On Windows, create an isolated environment from the repository root:
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe benchmark_assets.py
+.\.venv\Scripts\python.exe metadata_assets.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe app.py
 ```
