@@ -21,3 +21,7 @@
 .recordings button small{color:#136e60}
 @media(max-width:900px){.station:has(.recordings) .workspace{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.station:has(.recordings){padding:8px}.station:has(.recordings) .slots{grid-template-columns:minmax(0,1fr)}.metadata input{max-width:100%;box-sizing:border-box}}
+
+[data-metadata-fields] { display: contents; }
+[data-metadata-fields][hidden], [data-processing-indicator][hidden] { display: none; }
+[data-processing-indicator] { position: absolute; inset: 45% 0 auto; text-align: center; background: #fff; padding: 1rem; z-index: 3; }

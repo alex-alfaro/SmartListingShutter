@@ -52,6 +52,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 for (const replay of [false, true]) test(`front to label to back processing (${replay ? 'replay' : 'live'})`, async () => {
     const ui = setup(replay);
     for (const position of ['front', 'label', 'back']) {
+        ui.api.select(position);
         ui.api.recordShot('raw-' + position, 12);
         assert.equal(ui.controls['[data-confirm]'].disabled, true);
         ui.thaw();
@@ -61,6 +62,7 @@ for (const replay of [false, true]) test(`front to label to back processing (${r
         await settle();
     }
     assert.equal(ui.controls['[data-confirm]'].disabled, true);
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.metadataRequests[0].resolve({suggestion: {fields: {category: 'top', colors: ['blue']}, missing: []}, receipt: 'metadata-proof'});
     await settle();
     assert.equal(ui.controls['[data-confirm]'].disabled, false);
@@ -84,6 +86,7 @@ test('retake and recording reset discard stale responses', async () => {
     await settle();
     assert.equal(ui.api.states().front.cutout, 'new-cutout');
     ui.api.recordShot('label', 3); ui.thaw();
+    ui.api.resetDraft();
     vm.runInContext("selectClip({url: 'other', name: 'two.mov', folder: 'dataset1'}, {setAttribute() {}});", ui.context);
     ui.requests[2].resolve({cutout: 'stale', receipt: 'stale'});
     await settle();
@@ -137,6 +140,7 @@ test('metadata preserves edits during inference and records arrays and original 
     await finishCutouts(ui);
     ui.controls['[data-brand]'].value = 'Worker brand';
     ui.controls['[data-brand]'].oninput();
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.metadataRequests[0].resolve(metadataResult());
     await settle();
     const data = ui.api.captureData();
@@ -153,13 +157,16 @@ test('metadata preserves edits during inference and records arrays and original 
 for (const reset of ['retake', 'recording', 'new item']) test(`metadata discards stale response after ${reset}`, async () => {
     const ui = setup(true);
     await finishCutouts(ui);
+    ui.controls['[data-metadata-retry]'].onclick();
     if (reset === 'retake') {
         ui.api.select('front');
         ui.api.recordShot('retake', 2);
         ui.thaw();
     } else if (reset === 'recording') {
-        vm.runInContext("selectClip({url: 'other', name: 'two.mov', folder: 'dataset1'}, {setAttribute() {}});", ui.context);
+        ui.api.resetDraft();
+    vm.runInContext("selectClip({url: 'other', name: 'two.mov', folder: 'dataset1'}, {setAttribute() {}});", ui.context);
     } else ui.api.resetDraft();
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.metadataRequests[0].resolve(metadataResult());
     await settle();
     assert.equal(ui.api.captureData().suggestion, null);
@@ -169,6 +176,7 @@ for (const reset of ['retake', 'recording', 'new item']) test(`metadata discards
 test('retakes clear automatic fields while retaining worker corrections', async () => {
     const ui = setup();
     await finishCutouts(ui);
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.metadataRequests[0].resolve(metadataResult());
     await settle();
     ui.controls['[data-prints]'].value = 'Chase';
@@ -179,19 +187,23 @@ test('retakes clear automatic fields while retaining worker corrections', async 
     assert.equal(ui.api.captureData().suggestion, null);
     ui.requests.at(-1).resolve({cutout: 'new-label', receipt: 'new-proof'});
     await settle();
+    ui.controls['[data-metadata-retry]'].onclick();
     assert.equal(ui.metadataRequests.length, 2);
     ui.metadataRequests[1].resolve(metadataResult());
     await settle();
     assert.equal(ui.controls['[data-prints]'].value, 'Chase');
 });
 
-test('metadata failure permits manual review and retry reuses all cutouts', async () => {
+test('metadata failure keeps corrections hidden and retry reuses all cutouts', async () => {
     const ui = setup();
     await finishCutouts(ui);
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.metadataRequests[0].reject(Error('CUDA'));
     await settle();
     assert.equal(ui.controls['[data-metadata-retry]'].hidden, false);
-    assert.equal(ui.controls['[data-confirm]'].disabled, false);
+    assert.equal(ui.controls['[data-confirm]'].disabled, true);
+    assert.equal(ui.controls['[data-metadata-fields]'].hidden, true);
+    ui.controls['[data-metadata-retry]'].onclick();
     ui.controls['[data-metadata-retry]'].onclick();
     ui.controls['[data-metadata-retry]'].onclick();
     assert.equal(ui.metadataRequests.length, 2);
@@ -199,4 +211,20 @@ test('metadata failure permits manual review and retry reuses all cutouts', asyn
     ui.metadataRequests[1].resolve(metadataResult());
     await settle();
     assert.equal(ui.controls['[data-metadata-retry]'].hidden, true);
+});
+
+ test('cutout stays visible and metadata requires an explicit action', async () => {
+    const ui = setup();
+    ui.api.refresh();
+    assert.equal(ui.controls['[data-metadata-fields]'].hidden, true);
+    assert.equal(ui.controls['[data-brand]'].disabled, true);
+    await finishCutouts(ui);
+    assert.equal(ui.metadataRequests.length, 0);
+    assert.equal(ui.controls['[data-freeze]'].hidden, false);
+    assert.equal(ui.controls['[data-freeze]'].src, 'cutout-back');
+    ui.controls['[data-metadata-retry]'].onclick();
+    ui.metadataRequests[0].resolve(metadataResult());
+    await settle();
+    assert.equal(ui.controls['[data-metadata-fields]'].hidden, false);
+    assert.equal(ui.controls['[data-brand]'].disabled, false);
 });

@@ -8,6 +8,8 @@ const patterns = find('[data-patterns]');
 const prints = find('[data-prints]');
 const metadataStatus = find('[data-metadata-status]');
 const metadataRetry = find('[data-metadata-retry]');
+const metadataFields = find('[data-metadata-fields]');
+const processingIndicator = find('[data-processing-indicator]');
 const fields = {category, brand, size, patterns, prints};
 let metadata = null;
 let edited = new Set();
@@ -57,11 +59,14 @@ function refresh() {
     retry.disabled = locked;
     snap.textContent = (photos[selected] ? 'Retake ' : 'Snap ') + selected;
     snap.disabled = !ready || !sourceReady() || locked || frozen;
-    for (const control of Object.values(fields)) control.disabled = locked;
-    for (const color of colors) color.disabled = locked;
-    metadataRetry.hidden = metadata?.state !== 'failed';
-    metadataRetry.disabled = locked;
-    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value || !palette().length || metadata?.state === 'processing';
+    metadataFields.hidden = metadata?.state !== 'complete';
+    for (const control of Object.values(fields)) control.disabled = locked || metadataFields.hidden;
+    for (const color of colors) color.disabled = locked || metadataFields.hidden;
+    metadataRetry.hidden = metadata?.state === 'complete';
+    metadataRetry.textContent = metadata?.state === 'failed' ? 'Retry metadata' : 'Generate metadata';
+    metadataRetry.disabled = locked || count !== positions.length || metadata?.state === 'processing';
+    processingIndicator.hidden = !frozen;
+    confirm.disabled = !ready || saving || frozen || count !== positions.length || !category.value || !palette().length || metadata?.state !== 'complete';
     confirm.textContent = publicationPending ? 'Retry ground truth' : 'Confirm item';
 }
 function recordShot(url, timestamp) {
@@ -76,17 +81,11 @@ function recordShot(url, timestamp) {
     message.textContent = 'Captured ' + selected + '.';
     refresh();
     processPhoto(position);
-    setTimeout(() => {
-        if (!element.isConnected) return;
-        freeze.hidden = true;
-        freeze.removeAttribute('src');
-        frozen = false;
-        selected = positions.find(key => !photos[key]) || selected;
-        refresh();
-    }, 1000);
+
 }
 async function processPhoto(position) {
     if (processing[position]?.state === 'processing') return;
+    frozen = true;
     const shot = {state: 'processing'};
     processing[position] = shot;
     message.textContent = 'Processing ' + position + '…';
@@ -97,19 +96,23 @@ async function processPhoto(position) {
         if (!result?.cutout || !result?.receipt) throw Error('Incomplete processing response');
         Object.assign(shot, result, {state: 'complete'});
         message.textContent = position + ' cutout ready.';
-        if (positions.every(key => processing[key]?.state === 'complete')) suggestMetadata();
+        if (selected === position) freeze.src = result.cutout;
     } catch {
         if (!element.isConnected || processing[position] !== shot) return;
         shot.state = 'failed';
         message.textContent = 'Could not process ' + position + '. Select it to retry processing or retake.';
     }
+    frozen = false;
     refresh();
 }
 retry.onclick = () => {
     if (!retry.disabled && processing[selected]?.state === 'failed') processPhoto(selected);
 };
 for (const slot of slots) slot.onclick = () => {
+    if (slot.disabled) return;
     selected = slot.dataset.position;
+    freeze.hidden = !photos[selected];
+    freeze.src = processing[selected]?.cutout || photos[selected] || '';
     refresh();
 };
 for (const [field, control] of Object.entries(fields)) {
@@ -124,11 +127,11 @@ function invalidateMetadata() {
     metadata = null;
     for (const [field, control] of Object.entries(fields)) if (!edited.has(field)) control.value = '';
     if (!edited.has('colors')) for (const color of colors) color.value = '';
-    metadataStatus.textContent = 'Suggestions start when all cutouts are ready.';
+    metadataStatus.textContent = 'Generate metadata after reviewing all three cutouts.';
     find('[data-ocr]').textContent = '';
 }
 async function suggestMetadata() {
-    if (metadata?.state === 'processing') return;
+    if (metadataRetry.disabled) return;
     const request = {state: 'processing'};
     metadata = request;
     metadataStatus.textContent = 'Waiting for GPU, loading local metadata model and extracting suggestions…';
@@ -215,6 +218,8 @@ function resetDraft() {
     selected = positions[0];
     photos = {};
     processing = {};
+    frozen = false;
+    freeze.hidden = true;
     timestamps = {};
     brand.value = size.value = category.value = '';
     for (const color of colors) color.value = '';

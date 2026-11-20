@@ -3,6 +3,10 @@ const status = element.querySelector('[role="status"]');
 const snap = element.querySelector('[data-snap]');
 snap.addEventListener('click', () => {
     if (snap.disabled || !sourceReady() || video.readyState < 2) return;
+    if (!freeze.hidden) {
+        freeze.hidden = true;
+        return;
+    }
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
