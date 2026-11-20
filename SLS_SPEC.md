@@ -196,3 +196,7 @@ Confirmation verifies receipts binding each raw frame and approved cutout to its
 ## Explicit capture review (A4-32)
 
 Capture review supersedes automatic advancement and automatic metadata extraction. Keep the frozen frame visible during processing and show the resulting cutout until the operator selects another position. Metadata generation requires an explicit action with three ready cutouts. Show editable metadata only after successful extraction. Failed extraction requires retry before confirmation. Empty pattern and print arrays use No pattern and No print placeholders.
+
+## Backend draft lifecycle (A4-31)
+
+Raw captures and cutouts persist as versioned draft files. Metadata generation and confirmation resolve opaque references scoped to the item and session, rejecting stale capture sets. Processing returns a job ID for polling and reconnecting. Duplicate requests reuse running or completed jobs, failures support retry, and interrupted workers are detected after restart. Confirmation remains idempotent and permanent files survive draft cleanup. Retain inactive drafts and replaced versions for 24 hours, cleaning on startup and draft creation while protecting active workers. The tab stores draft references to recover after reload.
