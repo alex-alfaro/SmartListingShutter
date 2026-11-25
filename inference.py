@@ -17,7 +17,7 @@ class BiRefNetBackend:
         self._model = None
         self._lock = Lock()
 
-    def __call__(self, frame, position):
+    def prepare(self):
         with self._lock:
             if self._model is None:
                 from benchmark_models import create_birefnet
@@ -27,6 +27,10 @@ class BiRefNetBackend:
                 if model.metadata["sha256"] != BIREFNET_SHA256:
                     raise ValueError("The BiRefNet checkpoint differs from the approved checkpoint.")
                 self._model = model
+
+    def __call__(self, frame, position):
+        self.prepare()
+        with self._lock:
             return self._model(frame, position)
 
 

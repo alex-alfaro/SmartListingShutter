@@ -49,6 +49,7 @@ class DiagnosticsTests(unittest.TestCase):
                 handler.close()
             logger.handlers, logger.level, logger.propagate = previous
 
+    @patch.dict("os.environ", {"SLS_INFERENCE_MODE": "oneshot"})
     def test_worker_failure_timeout_and_success_diagnostics(self):
         image = Image.new("RGB", (3, 3))
 

@@ -33,6 +33,7 @@ class MetadataTests(unittest.TestCase):
         self.assertIn("brand", missing)
         self.assertEqual(corrections(dict(values, colors=["red"]), values), dict(count=1, fields=["colors"]))
 
+    @patch.dict("os.environ", {"SLS_INFERENCE_MODE": "oneshot"})
     def test_worker_failure_timeout_and_retry(self):
         image = Image.new("RGB", (3, 3))
         def success(command, **kwargs):

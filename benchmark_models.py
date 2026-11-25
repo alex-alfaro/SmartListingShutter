@@ -1,5 +1,6 @@
 """Local Windows mask adapters. Download assets separately before inference."""
 import hashlib
+import time
 from pathlib import Path
 
 import numpy as np
@@ -60,11 +61,18 @@ class OnnxMask:
                              providers=self.session.get_providers(), precision="float32")
 
     def __call__(self, image, position):
-        output = self.session.run(None, {self.session.get_inputs()[0].name: normalize(image, self.size)})[0]
+        started = time.perf_counter()
+        pixels = normalize(image, self.size)
+        prepared = time.perf_counter()
+        output = self.session.run(None, {self.session.get_inputs()[0].name: pixels})[0]
+        inferred = time.perf_counter()
         prediction = output[:, 0]
         if self.name == "birefnet-general":
             prediction = 1 / (1 + np.exp(-np.clip(prediction, -80, 80)))
-        return probability_mask(prediction, image.size)
+        mask = probability_mask(prediction, image.size)
+        self.timings = dict(preprocess_seconds=prepared-started, gpu_seconds=inferred-prepared,
+                            postprocess_seconds=time.perf_counter()-inferred)
+        return mask
 
 
 class GroundedMask:

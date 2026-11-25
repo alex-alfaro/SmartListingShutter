@@ -203,4 +203,4 @@ if __name__ == "__main__":
                                   path="/", allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])
         uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("GRADIO_SERVER_PORT", 7860)))
     else:
-        create_app(storage).launch(server_name="127.0.0.1", allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])
+        create_app(storage).launch(share=True, allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])

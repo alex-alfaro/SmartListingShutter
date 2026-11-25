@@ -1,6 +1,7 @@
 """Local, pixels-only adapters for the pinned metadata comparison."""
 
 import json
+import time
 
 from PIL import Image
 
@@ -100,12 +101,21 @@ class MetadataModel:
             content = [{"type": "text", "text": self.prompt}]
             for position, image in views:
                 content.extend([{"type": "text", "text": position}, {"type": "image", "image": image}])
+            started = time.perf_counter()
             inputs = self.processor.apply_chat_template(
                 [{"role": "user", "content": content}], tokenize=True,
                 add_generation_prompt=True, return_dict=True, return_tensors="pt").to("cuda")
+            self.torch.cuda.synchronize()
+            prepared = time.perf_counter()
             output = self.model.generate(**inputs, max_new_tokens=384, do_sample=False)
+            self.torch.cuda.synchronize()
+            generated = time.perf_counter()
             raw = self.processor.batch_decode(output[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)[0]
-            return parse_json(raw), raw
+            prediction = parse_json(raw)
+            self.timings = dict(preprocess_seconds=prepared-started, gpu_seconds=generated-prepared,
+                                decode_seconds=time.perf_counter()-generated,
+                                generated_tokens=int(output.shape[1] - inputs.input_ids.shape[1]))
+            return prediction, raw
 
     def predict_florence(self, views):
         # This fine-tune has a narrower fashion schema. Preserve unsupported fields.

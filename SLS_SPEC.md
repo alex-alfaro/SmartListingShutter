@@ -204,3 +204,7 @@ Capture review supersedes automatic advancement and automatic metadata extractio
 ## Backend draft lifecycle (A4-31)
 
 Raw captures and cutouts persist as versioned draft files. Metadata generation and confirmation resolve opaque references scoped to the item and session, rejecting stale capture sets. Processing returns a job ID for polling and reconnecting. Duplicate requests reuse running or completed jobs, failures support retry, and interrupted workers are detected after restart. Confirmation remains idempotent and permanent files survive draft cleanup. Retain inactive drafts and replaced versions for 24 hours, cleaning on startup and draft creation while protecting active workers. The tab stores draft references to recover after reload.
+
+## Inference lifecycle and profiling (A4-33)
+
+Reuse one subprocess for consecutive requests of the same model. Retire the subprocess on a model-kind or interpreter change, after 30 idle seconds, or following inference failure, crash or timeout. Retain the cross-instance GPU lock throughout the worker lifetime. Release the old process before loading a different model. Refresh metadata size options for each request while retaining the loaded model. Preserve approved checkpoints, preprocessing, prompt semantics, output token limit and deterministic generation. Expose stage timing, warm/cold state, metadata token counts and PyTorch peak-memory measurements in server diagnostics. A one-shot environment mode supports comparison and fallback. Cold model switching remains an initialization cost.
