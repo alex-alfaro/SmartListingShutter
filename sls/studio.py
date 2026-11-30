@@ -17,7 +17,7 @@ import gradio as gr
 from sls.camera import camera_preview, decode_snap
 from sls.storage import ListingStorage
 from sls.workflow import POSITIONS, validate_review
-from sls.local_inference import segment_png, extract_metadata
+from sls.providers import segment_png, extract_metadata, provider
 from sls.metadata import SIZE_OPTIONS, validate_metadata
 from sls.drafts import DraftStore
 from uuid import UUID
@@ -203,4 +203,5 @@ def main():
                                   path="/", allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])
         uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("GRADIO_SERVER_PORT", 7860)))
     else:
-        create_app(storage).launch(share=True, allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])
+        local_only = provider("BACKGROUND") == provider("METADATA") == "local"
+        create_app(storage).launch(share=local_only, allowed_paths=[str(storage.images), str(storage.root / "draft-previews")])

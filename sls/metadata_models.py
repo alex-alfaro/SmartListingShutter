@@ -49,7 +49,11 @@ def parse_json(text):
 
 def prepare_image(path):
     with Image.open(path) as source:
-        rgba = source.convert("RGBA")
+        return prepare_cutout(source)
+
+
+def prepare_cutout(source):
+    rgba = source.convert("RGBA")
     bounds = rgba.getchannel("A").getbbox()
     if bounds is None:
         raise ValueError("Empty cutout")

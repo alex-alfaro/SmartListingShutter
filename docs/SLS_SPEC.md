@@ -9,13 +9,17 @@
 The operator captures one numbered item as a set of front, label, and back photos, in that order. Opening the studio reserves an item number and requests the camera. The dominant upper preview is accompanied by a selectable position rail with placement guides and captured thumbnails.
 
 - **FR-1 Camera.** Request video on load and allow switching among available cameras without clearing the draft. Show the active device name and expose browser-reported settings and capabilities on hover or focus. Support stop/reconnect and explain permission or device failures.
-- **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. Process each frozen frame once through the approved BiRefNet boundary and display its cutout. Show per-position progress and allow retry of the same raw pixels or retake on failure. Technical format and size limits still apply.
+- **FR-2–3 Capture.** Snap copies the displayed frame at the selected position. Show a one-second freeze and shutter animation. Advance to an empty position. A retake replaces only the selected photo. Process each frozen frame once through the selected background-removal provider (local BiRefNet by default) and display its cutout. Show per-position progress and allow retry of the same raw pixels or retake on failure. Technical format and size limits still apply.
 - **FR-4–5 Metadata and review.** Choose a shape from the category dropdown and up to two suggested or free-text colors. Brand and size accept one suggested or free-text value each. Seed common German-market children’s brands and height-based sizes and retain new values on save. Enable confirmation when all current configured positions have successful cutouts and required metadata is present. Verify processing receipts against the current raw frames at confirmation. Allow role selection and retakes until confirmation.
 - **FR-6 Persistence.** Save all three approved RGBA cutouts and metadata atomically on explicit confirmation, then start the next numbered item. Show a read-only session gallery newest first, with the front as the main image, secondary shots, and metadata pills. Preserve historical front-only listings.
 - **FR-7 Extension.** Position definitions drive selection, completion, storage and gallery presentation. Future model integration operates on snapped frames.
 - **FR-8 Privacy.** Live capture never retains video or unselected frames. Pending photos stay in browser memory. Persist photos on confirmation. Do not log image contents or use them for training. Development evaluation may retain separately recorded source recordings as described below.
 
 Current pilot acceptance covers automatic camera startup, numbering before capture, independent retakes, shutter feedback, manual metadata, complete-set confirmation, save recovery and newest-first gallery display. Editing confirmed items is out of scope.
+
+## Inference provider selection
+
+The server selects background removal and metadata extraction independently. Both default to local models. When configured, Photoroom receives a single selected frame for background removal. SLS applies only its aligned alpha mask to the frozen source. OpenAI or Anthropic receives prepared cutouts and the shop schema on explicit metadata extraction. The station identifies external destinations before capture. API keys stay on the server. Provider failures use the existing retry flow.
 
 ## Implementation and storage
 

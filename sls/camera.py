@@ -13,6 +13,7 @@ import gradio as gr
 
 from sls.workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
 from sls.metadata import SIZE_OPTIONS
+from sls.providers import provider
 
 
 def camera_preview(functions, *, replay=False):
@@ -27,6 +28,13 @@ def camera_preview(functions, *, replay=False):
         return "".join(f"<option>{escape(value)}</option>" for value in values)
 
     template = (base / "station.html").read_text().replace("<!--slots-->", slots)
+    notices = []
+    if provider("BACKGROUND") == "photoroom":
+        notices.append("Snap and Retry send the frozen frame to Photoroom.")
+    metadata_provider = provider("METADATA")
+    if metadata_provider != "local":
+        notices.append(f"Extract metadata sends garment cutouts to {metadata_provider.title()}.")
+    template = template.replace("<!--providers-->", "<p>" + " ".join(notices) + "</p>" if notices else "")
     if replay:
         controls = ""
         template = template.replace("<!--recordings-->", '<nav class="recordings" aria-label="Recordings">'

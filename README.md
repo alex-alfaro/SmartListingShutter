@@ -15,6 +15,20 @@ A local workstation app for turning children's clothing captures into worker-rev
 | Preparing data or comparing models | [benchmarks/](benchmarks/) contains the command-line tools. [benchmarks/manifests/](benchmarks/manifests/) holds reviewed selections. Run the documented module commands from the repository root. |
 | Checking behavior and design decisions | [tests/](tests/) contains the Python and browser tests. [docs/](docs/) contains the specification and evaluation reports. |
 
+## Inference providers
+
+Both stages run locally by default. To use an external service for either stage, set the following variables in the server environment before starting `python app.py`. Supply the key through your shell or secret manager.
+
+| Stage | Provider setting | Server credential | Images sent |
+| --- | --- | --- | --- |
+| Background removal | `SLS_BACKGROUND_PROVIDER=photoroom` | `PHOTOROOM_API_KEY` | The single frozen frame on Snap, Retake or Retry |
+| Metadata extraction | `SLS_METADATA_PROVIDER=openai` | `OPENAI_API_KEY` | Prepared cutouts on Extract metadata |
+| Metadata extraction | `SLS_METADATA_PROVIDER=anthropic` | `ANTHROPIC_API_KEY` | Prepared cutouts on Extract metadata |
+
+For example, set only `SLS_BACKGROUND_PROVIDER=photoroom` and its key to use Photoroom with the local metadata model. Set either provider setting to `local` to restore its default. For external metadata, `SLS_METADATA_MODEL` overrides the default vision model (`gpt-4.1-mini` for OpenAI or `claude-sonnet-4-6` for Anthropic). External stages do not need local model weights. The live launcher disables its public Gradio share link when an external provider is selected.
+
+SLS keeps the original photo’s color pixels and applies the returned alpha channel at the original dimensions. Metadata suggestions remain editable before confirmation. Provider failures surface for retry, which sends a new request and may incur another charge. See the [Photoroom API](https://docs.photoroom.com/remove-background-api-basic-plan), [OpenAI API](https://platform.openai.com/docs/api-reference/chat/create) and [Anthropic vision guide](https://platform.claude.com/docs/en/build-with-claude/vision).
+
 ## Next milestone — searchable metadata
 
 A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Benchmarking selected Qwen3-VL-8B NF4. The studio now provides editable local suggestions and retains worker-reviewed final metadata.
