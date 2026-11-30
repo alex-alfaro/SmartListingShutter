@@ -57,6 +57,16 @@ $env:SLS_METADATA_PROVIDER = "openai"
 
 For Anthropic, set `SLS_METADATA_PROVIDER=anthropic` and supply `ANTHROPIC_API_KEY` alongside the Photoroom key. If either stage uses its local default, follow the GPU setup below for that stage.
 
+### Smoke-test real external inference
+
+After the GPU-free setup above, run this from the repository root with the same provider settings and API keys. The command generates a sample T-shirt in memory. It sends one frame to Photoroom and, if the cutout passes, one prepared front view to OpenAI or Anthropic. Both requests can incur charges.
+
+```sh
+.venv/bin/python -m benchmarks.provider_smoke --live
+```
+
+On Windows PowerShell, run `.\.venv\Scripts\python.exe -m benchmarks.provider_smoke --live`. The test checks the cutout dimensions, transparency and original color pixels, then validates the returned listing metadata. A successful run prints the provider and model and exits with status 0. The regular test suite uses mocked provider responses and never invokes this command.
+
 ## Next milestone — searchable metadata
 
 A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Benchmarking selected Qwen3-VL-8B NF4. The studio now provides editable local suggestions and retains worker-reviewed final metadata.
