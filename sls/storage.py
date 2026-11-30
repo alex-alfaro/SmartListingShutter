@@ -8,14 +8,14 @@ from pathlib import Path
 import sqlite3
 from uuid import UUID
 
-from workflow import POSITIONS, validate_review
-from metadata import validate_metadata, size_array, corrections
+from sls.workflow import POSITIONS, validate_review
+from sls.metadata import validate_metadata, size_array, corrections
 
 
 class ListingStorage:
     def __init__(self, root=None):
         if root is None:
-            root = os.environ.get("SLS_DATA_DIR") or Path(__file__).resolve().parent / "data"
+            root = os.environ.get("SLS_DATA_DIR") or Path(__file__).resolve().parents[1] / "data"
         self.root = Path(root).resolve()
         self.images = self.root / "images"
         self.images.mkdir(parents=True, exist_ok=True)
@@ -195,7 +195,7 @@ class ListingStorage:
             return list(db.execute("SELECT session_id, folder, name FROM pending_ground_truth"))
 
     def publish_ground_truth(self, session_id, folder, name):
-        from ground_truth import export_recording
+        from sls.ground_truth import export_recording
 
         # Serialize publication with newer confirmations for the same recording.
         # Keep the job on disk until the manifest has been atomically replaced.

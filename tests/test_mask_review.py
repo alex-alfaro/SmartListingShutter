@@ -5,9 +5,9 @@ import unittest
 
 from PIL import Image
 
-from benchmark import run
-from compare_models import CANDIDATES
-from review_masks import build_review
+from benchmarks.benchmark import run
+from benchmarks.compare_models import CANDIDATES
+from benchmarks.review_masks import build_review
 
 
 class MaskReviewTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class MaskReviewTests(unittest.TestCase):
         ) for name in ("one.mov", "two</script>.mov")}), encoding="utf-8")
         self.comparison = self.root / "comparison"
         for candidate in CANDIDATES:
-            run(self.manifest, self.comparison / candidate, {candidate: "benchmark:synthetic_mask"})
+            run(self.manifest, self.comparison / candidate, {candidate: "benchmarks.benchmark:synthetic_mask"})
         self.output = self.root / "review"
 
     def test_native_assets_and_blinded_sheet(self):

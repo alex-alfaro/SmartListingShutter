@@ -9,8 +9,8 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
-from metadata_benchmark import edit_distance, run, run_lock, score, unique_garments
-from metadata_models import ModelOutputError, parse_json, prepare_image
+from benchmarks.metadata_benchmark import edit_distance, run, run_lock, score, unique_garments
+from sls.metadata_models import ModelOutputError, parse_json, prepare_image
 
 
 class MetadataBenchmarkTests(unittest.TestCase):
@@ -100,8 +100,8 @@ class MetadataBenchmarkTests(unittest.TestCase):
             model = Mock()
             model.predict.return_value = (record["annotations"], "raw")
             with patch.dict("sys.modules", {"torch": torch}), patch(
-                "metadata_benchmark.MetadataModel", return_value=model
-            ) as factory, patch("metadata_benchmark.importlib.metadata.version", return_value="fixture"):
+                "benchmarks.metadata_benchmark.MetadataModel", return_value=model
+            ) as factory, patch("benchmarks.metadata_benchmark.importlib.metadata.version", return_value="fixture"):
                 self.assertEqual(run(args), 1)
                 rows = [json.loads(line) for line in (args.output / "predictions.jsonl").read_text().splitlines()]
                 self.assertEqual(len(rows), 2)

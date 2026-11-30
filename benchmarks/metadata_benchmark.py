@@ -13,9 +13,9 @@ import statistics
 import time
 import unicodedata
 
-from benchmark import write_json
-from metadata_models import MODELS, PROMPT, FLORENCE_PROMPT, MetadataModel, prepare_image
-from metadata_dataset import validate_annotations
+from benchmarks.benchmark import write_json
+from sls.metadata_models import MODELS, PROMPT, FLORENCE_PROMPT, MetadataModel, prepare_image
+from benchmarks.metadata_dataset import validate_annotations
 
 
 FIELDS = ("category", "colors", "brand", "size", "patterns", "prints")
@@ -159,8 +159,11 @@ def run_worker(args):
                   prompt=PROMPT, florence_prompt=FLORENCE_PROMPT, max_new_tokens=384,
                   image_preparation="alpha bounds crop, white composite, aspect-preserving 1024px Lanczos",
                   decoding="greedy Qwen / Florence 3 beams, 256 tokens", seed=25,
-                  code_sha256={name: sha256(Path(name)) for name in
-                               ("metadata_models.py", "metadata_benchmark.py", "metadata_florence.py")},
+                  code_sha256={path.name: sha256(path) for path in (
+                      Path(__file__).resolve().parents[1] / "sls" / "metadata_models.py",
+                      Path(__file__).with_name("metadata_benchmark.py"),
+                      Path(__file__).resolve().parents[1] / "sls" / "metadata_florence.py",
+                  )},
                   dependencies={name: importlib.metadata.version(name) for name in
                                 ("torch", "transformers", "accelerate", "bitsandbytes", "Pillow")},
                   platform=platform.platform(), gpu=torch.cuda.get_device_name(),

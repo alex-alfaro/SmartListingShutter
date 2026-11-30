@@ -10,8 +10,8 @@ import shutil
 
 from PIL import Image
 
-from benchmark import write_json
-from compare_models import CANDIDATES
+from benchmarks.benchmark import write_json
+from benchmarks.compare_models import CANDIDATES
 
 
 def read_json(path):
@@ -115,10 +115,11 @@ def build_review(comparison, output, seed=20):
     review_id = hashlib.sha256(json.dumps(provenance, sort_keys=True).encode()).hexdigest()
     data = dict(schema_version=1, review_id=review_id, entries=entries, aliases=list(aliases))
     write_json(output / "identity-key.json", provenance)
-    template = Path(__file__).with_name("mask_review.html").read_text(encoding="utf-8")
+    web = Path(__file__).resolve().parents[1] / "sls" / "web"
+    template = (web / "mask_review.html").read_text(encoding="utf-8")
     encoded = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     (output / "index.html").write_text(template.replace("REVIEW_DATA", encoded), encoding="utf-8")
-    shutil.copyfile(Path(__file__).with_name("mask_review.js"), output / "mask_review.js")
+    shutil.copyfile(web / "mask_review.js", output / "mask_review.js")
     return data
 
 

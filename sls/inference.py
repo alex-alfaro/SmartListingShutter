@@ -20,7 +20,7 @@ class BiRefNetBackend:
     def prepare(self):
         with self._lock:
             if self._model is None:
-                from benchmark_models import create_birefnet
+                from sls.benchmark_models import create_birefnet
 
                 model = create_birefnet()
                 model.prepare()
@@ -54,7 +54,7 @@ def apply_mask(frame, mask):
 
 def segment(frame, position, backend=None):
     """Segment one frozen view into a native-size RGBA image without changing its RGB."""
-    from workflow import POSITIONS
+    from sls.workflow import POSITIONS
 
     if position not in POSITIONS:
         raise ValueError("Choose a front, label or back position.")

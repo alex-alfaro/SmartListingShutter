@@ -11,8 +11,9 @@ import time
 
 
 class InferenceWorker:
-    def __init__(self, script, idle_seconds=30):
-        self.script = script
+    def __init__(self, command, cwd, idle_seconds=30):
+        self.command = command
+        self.cwd = cwd
         self.idle_seconds = idle_seconds
         self.lock = RLock()
         self.process = None
@@ -60,7 +61,7 @@ class InferenceWorker:
                 self.output = tempfile.TemporaryFile()
                 try:
                     self.process = subprocess.Popen(
-                        [executable, str(self.script), "--serve", kind], cwd=self.script.parent,
+                        [executable, *self.command, "--serve", kind], cwd=self.cwd,
                         stdin=subprocess.PIPE, stdout=self.output, stderr=self.output,
                         text=True, encoding="utf-8",
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -77,7 +78,7 @@ class InferenceWorker:
                     if self.process.poll() is not None:
                         raise RuntimeError("Inference worker exited unexpectedly.")
                     if time.monotonic() - started >= timeout:
-                        raise subprocess.TimeoutExpired(str(self.script), timeout)
+                        raise subprocess.TimeoutExpired(self.command, timeout)
                     time.sleep(.02)
                 result = json.loads(completed.read_text(encoding="utf-8"))
                 if result.get("error"):

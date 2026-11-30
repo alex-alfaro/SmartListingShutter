@@ -12,9 +12,9 @@ import zipfile
 
 from PIL import Image, __version__ as pillow_version
 
-from benchmark import write_json
-from inference import BIREFNET_SHA256, apply_mask, segment
-from workflow import CATEGORIES, SIZES
+from benchmarks.benchmark import write_json
+from sls.inference import BIREFNET_SHA256, apply_mask, segment
+from sls.workflow import CATEGORIES, SIZES
 
 
 FIELDS = ("category", "colors", "brand", "size", "patterns", "prints")
@@ -65,6 +65,13 @@ def validate_annotations(values, size_options):
     if sizes is not None and sizes != ["unknown"]:
         if not sizes or any(value not in size_options for value in sizes):
             raise ValueError("Size must match the options list or be ['unknown'].")
+
+
+def selection_root(selection_path):
+    directory = Path(selection_path).resolve().parent
+    if directory == Path(__file__).with_name("manifests").resolve():
+        return directory.parents[1]
+    return directory
 
 
 def checked_path(root, relative, expected_hash):
@@ -189,7 +196,7 @@ def review_page(records):
 
 def prepare(selection_path, output, previous_path=None, backend=None):
     selection_path = Path(selection_path).resolve()
-    root = selection_path.parent
+    root = selection_root(selection_path)
     output = Path(output).resolve()
     if output.exists():
         raise ValueError("Choose a new output directory.")
@@ -240,8 +247,11 @@ def prepare(selection_path, output, previous_path=None, backend=None):
                         selection_sha256=hashlib.sha256(selection_bytes).hexdigest(),
                         candidates=list(CANDIDATES),
                         checkpoint_sha256=BIREFNET_SHA256,
-                        pipeline_sources={name: digest(Path(__file__).parent / name) for name in
-                                          ("metadata_dataset.py", "inference.py", "benchmark_models.py")},
+                        pipeline_sources={path.name: digest(path) for path in (
+                            Path(__file__).with_name("metadata_dataset.py"),
+                            Path(__file__).resolve().parents[1] / "sls" / "inference.py",
+                            Path(__file__).resolve().parents[1] / "sls" / "benchmark_models.py",
+                        )},
                         pillow_version=pillow_version, garments=records)
         write_json(stage / "manifest.json", manifest)
         write_json(stage / "coverage.json", coverage(records))
@@ -252,7 +262,7 @@ def prepare(selection_path, output, previous_path=None, backend=None):
 
 def extract_public(selection_path, archive_path):
     """Extract only explicitly selected, hash-pinned members of a local archive."""
-    root = Path(selection_path).resolve().parent
+    root = selection_root(selection_path)
     selection = json.loads(Path(selection_path).read_text(encoding="utf-8"))
     archive_hash = digest(Path(archive_path))
     with zipfile.ZipFile(archive_path) as archive:

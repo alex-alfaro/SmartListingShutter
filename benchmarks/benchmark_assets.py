@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import urllib.request
 
-ROOT = Path(__file__).resolve().parent / "data" / "models"
+ROOT = Path(__file__).resolve().parents[1] / "data" / "models"
 HF_MODELS = {
     "grounding-dino-tiny": ("IDEA-Research/grounding-dino-tiny", "a2bb814dd30d776dcf7e30523b00659f4f141c71"),
     "sam2.1-hiera-small": ("facebook/sam2.1-hiera-small", "ee5bba1d82bb8749febdf90f45e84b687142ba03"),

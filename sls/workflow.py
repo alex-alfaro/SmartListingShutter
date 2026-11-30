@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from PIL import Image
 
-from inference import apply_mask
+from sls.inference import apply_mask
 
 CATEGORIES = (
     "top", "t-shirt", "bodysuit", "sweater/sweatshirt", "trousers/leggings",

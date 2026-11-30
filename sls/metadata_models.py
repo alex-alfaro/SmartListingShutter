@@ -5,7 +5,7 @@ import time
 
 from PIL import Image
 
-from workflow import CATEGORIES
+from sls.workflow import CATEGORIES
 
 
 MODELS = {
@@ -76,7 +76,7 @@ class MetadataModel:
         self.prompt = PROMPT.replace("CATEGORY_OPTIONS", json.dumps(CATEGORIES)).replace(
             "SIZE_OPTIONS", json.dumps(size_options))
         if candidate == "florence":
-            from metadata_florence import load_florence
+            from sls.metadata_florence import load_florence
             self.model, self.processor = load_florence(path)
         else:
             options = dict(dtype=torch.bfloat16, device_map={"": "cuda:0"}, local_files_only=True)

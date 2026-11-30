@@ -9,11 +9,11 @@ import tempfile
 import time
 
 from filelock import FileLock
-from diagnostics import logger
-from inference_worker import InferenceWorker
+from sls.diagnostics import logger
+from sls.inference_worker import InferenceWorker
 
-ROOT = Path(__file__).resolve().parent
-WORKER = InferenceWorker(Path(__file__).resolve())
+ROOT = Path(__file__).resolve().parents[1]
+WORKER = InferenceWorker(["-m", "sls.local_inference"], ROOT)
 
 
 def run_worker(kind, images, size_options=()):
@@ -44,7 +44,7 @@ def run_worker(kind, images, size_options=()):
                 logger.info("Worker started kind=%s gpu_wait=%.3fs", kind, started - waiting)
                 try:
                     result = subprocess.run(
-                        [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), str(ROOT / "local_inference.py"), str(directory)],
+                        [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), "-m", "sls.local_inference", str(directory)],
                         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 except subprocess.TimeoutExpired as error:
@@ -90,7 +90,7 @@ def main(directory, cache=None):
 
     request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
     if request["kind"] == "segment":
-        from inference import segment, _birefnet
+        from sls.inference import segment, _birefnet
         from io import BytesIO
         warm = _birefnet._model is not None
         started = time.perf_counter()
@@ -111,9 +111,9 @@ def main(directory, cache=None):
                        total_seconds=time.perf_counter()-entered)
         (directory / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
         return
-    from metadata import suggestions
-    from metadata_models import MetadataModel, MODELS, PROMPT, prepare_image
-    from workflow import CATEGORIES
+    from sls.metadata import suggestions
+    from sls.metadata_models import MetadataModel, MODELS, PROMPT, prepare_image
+    from sls.workflow import CATEGORIES
     started = time.perf_counter()
     warm = "metadata" in cache
     if not warm:
@@ -133,7 +133,7 @@ def main(directory, cache=None):
                                      patterns=["front", "back"], prints=["front", "back"],
                                      brand=["label"], size=["label"]),
                   configuration=dict(model=MODELS["qwen8b"][0], revision=MODELS["qwen8b"][1],
-                      adapter_sha256=hashlib.sha256((ROOT / "metadata_models.py").read_bytes()).hexdigest(),
+                      adapter_sha256=hashlib.sha256(Path(__file__).with_name("metadata_models.py").read_bytes()).hexdigest(),
                       prompt=model.prompt, size_options=request["size_options"], quantization="nf4-double-bfloat16",
                       max_new_tokens=384, do_sample=False),
                   timing=dict(load_seconds=loaded-started, inference_seconds=time.perf_counter()-loaded))

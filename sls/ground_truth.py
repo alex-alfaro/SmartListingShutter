@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 
 from filelock import FileLock
 
-from replay import FOLDERS, eligible, read_ground_truth
-from workflow import POSITIONS
+from sls.replay import FOLDERS, eligible, read_ground_truth
+from sls.workflow import POSITIONS
 
 
 def validate_recording(root, folder, name, timestamps):

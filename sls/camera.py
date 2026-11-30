@@ -11,12 +11,12 @@ from pathlib import Path
 import gradio as gr
 
 
-from workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
-from metadata import SIZE_OPTIONS
+from sls.workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
+from sls.metadata import SIZE_OPTIONS
 
 
 def camera_preview(functions, *, replay=False):
-    base = Path(__file__).parent
+    base = Path(__file__).parent / "web"
     slots = "".join(
         f'<button class="slot" data-position="{key}" aria-pressed="false">'
         f'<span class="guide {key}" aria-hidden="true"></span><img hidden alt="{label} photo">'

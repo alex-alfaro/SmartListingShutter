@@ -4,9 +4,9 @@ import argparse
 import json
 from pathlib import Path
 
-from benchmark import write_json
-from metadata_dataset import FIELDS, digest, validate_selection
-from workflow import SIZES
+from benchmarks.benchmark import write_json
+from benchmarks.metadata_dataset import FIELDS, digest, selection_root, validate_selection
+from sls.workflow import SIZES
 
 
 def import_dataset(root, review_path, output, seed_selection=None):
@@ -14,7 +14,8 @@ def import_dataset(root, review_path, output, seed_selection=None):
     output = Path(output).resolve()
     if output.exists():
         raise ValueError("Choose a new selection filename.")
-    if not root.is_relative_to(output.parent):
+    base = selection_root(output)
+    if not root.is_relative_to(base):
         raise ValueError("Write the selection above the dataset directory.")
     review = json.loads(Path(review_path).read_text(encoding="utf-8"))
     folders = {p.name: p for p in root.iterdir() if p.is_dir()}
@@ -23,12 +24,12 @@ def import_dataset(root, review_path, output, seed_selection=None):
     selection = {"schema_version": 1, "seed": 24, "size_options": list(SIZES), "garments": []}
     if seed_selection:
         selection = json.loads(Path(seed_selection).read_text(encoding="utf-8"))
-        seed_root = Path(seed_selection).resolve().parent
+        seed_root = selection_root(seed_selection)
         for record in selection["garments"]:
             for view in record["views"].values():
                 for key in ("source", "mask"):
                     if key in view:
-                        view[key] = (seed_root / view[key]).resolve().relative_to(output.parent).as_posix()
+                        view[key] = (seed_root / view[key]).resolve().relative_to(base).as_posix()
     for name, folder in sorted(folders.items()):
         mapping = review[name]
         annotation_path = folder / "annotations.json"
@@ -61,7 +62,7 @@ def import_dataset(root, review_path, output, seed_selection=None):
             path = (folder / view["filename"]).resolve()
             if path.parent != folder or digest(path) != view["sha256"]:
                 raise ValueError(f"Review changed image again: {name}/{view['filename']}")
-            views[position] = {"source": path.relative_to(output.parent).as_posix(),
+            views[position] = {"source": path.relative_to(base).as_posix(),
                                "source_sha256": view["sha256"]}
         selection["garments"].append(dict(
             id="offline-" + name, group_id=mapping.get("group_id", "offline/" + name),
@@ -70,10 +71,10 @@ def import_dataset(root, review_path, output, seed_selection=None):
             provenance=dict(kind="local", dataset="owner-offline", version="2026-11-19",
                             source=name, use_terms="Owner-provided images for local evaluation",
                             annotations_sha256=annotation_hash,
-                            annotations_source=annotation_path.relative_to(output.parent).as_posix(),
+                            annotations_source=annotation_path.relative_to(base).as_posix(),
                             review_sha256=digest(Path(review_path))),
         ))
-    validate_selection(selection, output.parent)
+    validate_selection(selection, base)
     write_json(output, selection)
     return selection
 

@@ -11,9 +11,10 @@ from uuid import uuid4
 
 from PIL import Image
 
+from benchmarks.metadata_dataset import selection_root
 from app import create_app
-from storage import ListingStorage
-from workflow import POSITIONS
+from sls.storage import ListingStorage
+from sls.workflow import POSITIONS
 
 
 async def run(args):
@@ -40,7 +41,7 @@ async def run(args):
             print(f"{'replay' if replay else 'live'} {name} {elapsed:.2f}s", flush=True)
             return result
         for position in POSITIONS:
-            with Image.open(args.selection.parent / garment["views"][position]["source"]) as source:
+            with Image.open(selection_root(args.selection) / garment["views"][position]["source"]) as source:
                 output = BytesIO()
                 source.convert("RGB").save(output, format="PNG")
             draft["photos"][position] = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode()
@@ -75,7 +76,7 @@ async def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--selection", type=Path, default=Path("metadata_dataset_selection.json"))
+    parser.add_argument("--selection", type=Path, default=Path(__file__).with_name("manifests") / "metadata_dataset_selection.json")
     parser.add_argument("--garment", default="local-PXL_20261110_085531498")
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(run(parser.parse_args()))

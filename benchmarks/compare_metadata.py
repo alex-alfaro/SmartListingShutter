@@ -7,9 +7,9 @@ import subprocess
 import sys
 import time
 
-from benchmark import write_json
-from compare_models import percentile95
-from metadata_models import MODELS
+from benchmarks.benchmark import write_json
+from benchmarks.compare_models import percentile95
+from sls.metadata_models import MODELS
 
 
 def measure(command, output, device):
@@ -47,7 +47,7 @@ def main():
         for candidate in MODELS:
             if args.segmentation_manifest:
                 output = args.output / f"birefnet-before-{candidate}"
-                command = [sys.executable, "compare_models.py", "--candidate", "birefnet",
+                command = [sys.executable, "-m", "benchmarks.compare_models", "--candidate", "birefnet",
                            "--manifest", str(args.segmentation_manifest), "--output", str(output),
                            "--split", "tuning", "--limit", "1"]
                 summary[output.name] = measure(command, output, device)
@@ -55,7 +55,7 @@ def main():
                 if summary[output.name]["exit_code"]:
                     raise RuntimeError("BiRefNet handoff failed. See worker log.")
             output = args.output / candidate
-            command = [sys.executable, "metadata_benchmark.py", "--manifest", str(args.manifest),
+            command = [sys.executable, "-m", "benchmarks.metadata_benchmark", "--manifest", str(args.manifest),
                        "--models", str(args.models), "--candidate", candidate,
                        "--output", str(output), "--split", args.split]
             summary[candidate] = measure(command, output, device)
@@ -70,7 +70,7 @@ def main():
         if args.segmentation_manifest:
             output = args.output / "birefnet-after"
             summary[output.name] = measure(
-                [sys.executable, "compare_models.py", "--candidate", "birefnet", "--manifest",
+                [sys.executable, "-m", "benchmarks.compare_models", "--candidate", "birefnet", "--manifest",
                  str(args.segmentation_manifest), "--output", str(output), "--split", "tuning", "--limit", "1"],
                 output, device)
             write_json(args.output / "comparison.json", summary)

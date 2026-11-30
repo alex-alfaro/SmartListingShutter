@@ -2,7 +2,7 @@
 
 import re
 
-from workflow import CATEGORIES, SIZES
+from sls.workflow import CATEGORIES, SIZES
 
 FIELDS = ("category", "colors", "brand", "size", "patterns", "prints")
 SIZE_OPTIONS = (*SIZES, "86/92", "98/104", "unknown")

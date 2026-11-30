@@ -3,8 +3,8 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from benchmark_models import normalize, probability_mask
-from compare_models import percentile95
+from sls.benchmark_models import normalize, probability_mask
+from benchmarks.compare_models import percentile95
 
 
 class ModelProcessingTests(unittest.TestCase):

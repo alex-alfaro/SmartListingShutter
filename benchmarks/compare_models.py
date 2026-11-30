@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 
-from benchmark import run, write_json
+from benchmarks.benchmark import run, write_json
 
 CANDIDATES = ("u2net", "birefnet", "grounded_sam2")
 
@@ -44,7 +44,7 @@ def worker(args):
     monitor.start()
     started = time.perf_counter()
     try:
-        result = run(args.manifest, args.output, {args.candidate: f"benchmark_models:{args.candidate}"},
+        result = run(args.manifest, args.output, {args.candidate: f"sls.benchmark_models:{args.candidate}"},
                      split=args.split, limit=args.limit)
     finally:
         stopped.set()
@@ -90,8 +90,12 @@ def main():
         name: version(name) for name in ("torch", "torchvision", "transformers", "onnxruntime-gpu", "numpy", "Pillow")
     })
     environment["source_sha256"] = {
-        name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-        for name in ("benchmark.py", "benchmark_models.py", "benchmark_assets.py", "compare_models.py")
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (
+            Path(__file__).with_name("benchmark.py"),
+            Path(__file__).resolve().parents[1] / "sls" / "benchmark_models.py",
+            Path(__file__).with_name("benchmark_assets.py"),
+            Path(__file__).with_name("compare_models.py"),
+        )
     }
     environment["gpu"] = subprocess.check_output([
         "nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader",
@@ -101,7 +105,7 @@ def main():
         [sys.executable, "-m", "pip", "freeze"], text=True), encoding="utf-8")
     summaries = []
     for candidate in CANDIDATES:
-        command = [sys.executable, str(Path(__file__).resolve()), "--manifest", str(args.manifest.resolve()),
+        command = [sys.executable, "-m", "benchmarks.compare_models", "--manifest", str(args.manifest.resolve()),
                    "--output", str((args.output / candidate).resolve()), "--candidate", candidate]
         if args.split:
             command.extend(["--split", args.split])

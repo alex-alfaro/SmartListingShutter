@@ -13,7 +13,7 @@ from uuid import uuid4
 from filelock import FileLock, Timeout
 from PIL import Image
 
-from diagnostics import logger
+from sls.diagnostics import logger
 
 
 class DraftStore:

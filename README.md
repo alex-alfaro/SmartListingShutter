@@ -2,7 +2,18 @@
 
 A local workstation app for turning children's clothing captures into worker-reviewed listing drafts.
 
-[SLS_SPEC.md](SLS_SPEC.md) defines the requirements. Track implementation in [Linear](https://linear.app/a4-projects/project/smartlistingshutter-mvp-8954b036cb7a).
+[SLS_SPEC.md](docs/SLS_SPEC.md) defines the requirements. Track implementation in [Linear](https://linear.app/a4-projects/project/smartlistingshutter-mvp-8954b036cb7a).
+
+## Finding your way around
+
+| If you are working on | Start here |
+| --- | --- |
+| Starting the app or tracing a capture | [app.py](app.py) launches the studio. [sls/studio.py](sls/studio.py) connects browser actions to processing and storage. |
+| Changing the station UI | [sls/web/](sls/web/) contains the HTML, CSS and JavaScript. [sls/camera.py](sls/camera.py) loads the station assets. |
+| Changing draft recovery or saved listings | [sls/drafts.py](sls/drafts.py) manages pending captures. [sls/storage.py](sls/storage.py) persists confirmed items. |
+| Changing model inference | [sls/local_inference.py](sls/local_inference.py) runs segmentation and metadata extraction in a worker process. |
+| Preparing data or comparing models | [benchmarks/](benchmarks/) contains the command-line tools. [benchmarks/manifests/](benchmarks/manifests/) holds reviewed selections. Run the documented module commands from the repository root. |
+| Checking behavior and design decisions | [tests/](tests/) contains the Python and browser tests. [docs/](docs/) contains the specification and evaluation reports. |
 
 ## Next milestone — searchable metadata
 
@@ -14,17 +25,17 @@ The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selecte
 
 The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata fields appear only after successful extraction and can then be corrected. Use Generate metadata after reviewing all three cutouts. Failures offer Retry metadata. Empty patterns and prints display No pattern and No print placeholders.
 
-Install `requirements.txt` in the app environment and download assets with `metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
+Install `requirements.txt` in the app environment and download assets with `benchmarks/metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
-Run the real-model callback smoke with `.\.venv\Scripts\python.exe studio_smoke.py --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
+Run the real-model callback smoke with `.\.venv\Scripts\python.exe -m benchmarks.studio_smoke --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
 On Windows, create an isolated environment from the repository root:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe benchmark_assets.py
-.\.venv\Scripts\python.exe metadata_assets.py
+.\.venv\Scripts\python.exe -m benchmarks.benchmark_assets
+.\.venv\Scripts\python.exe -m benchmarks.metadata_assets
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe app.py
 ```
@@ -47,30 +58,30 @@ Callback arguments, image payloads, receipts and prediction results are omitted 
 
 ### Owner-supplied offline dataset
 
-The `data/metadata-dataset-sources/offline/` directory contains 29 item folders, each with `annotations.json` and one to four JPEGs, for 80 photos total. All 29 annotation files are populated. Their nested `garment` objects include descriptive attributes beyond the benchmark's six fields. `offline_dataset_review.json` records the explicit front/back/label assignments, image and annotation hashes, and the reviewed mapping into the shop schema. A second label shot is retained as `label-2`.
+The `data/metadata-dataset-sources/offline/` directory contains 29 item folders, each with `annotations.json` and one to four JPEGs, for 80 photos total. All 29 annotation files are populated. Their nested `garment` objects include descriptive attributes beyond the benchmark's six fields. `benchmarks/manifests/offline_dataset_review.json` records the explicit front/back/label assignments, image and annotation hashes, and the reviewed mapping into the shop schema. A second label shot is retained as `label-2`.
 
 The importer preserves the original files. It keeps observed `size.label` strings as size options and excludes estimated sizes/ages. It maps missing sizes to `["unknown"]`, caps reviewed dominant colors at two, and flattens motif/character tags. Original annotations remain hash-linked provenance. Update the review mapping after changing annotations or photos. Reimport into a new selection filename.
 
 ```powershell
-.\.venv\Scripts\python.exe import_offline_dataset.py --root data/metadata-dataset-sources/offline --review offline_dataset_review.json --seed-selection metadata_dataset_selection.json --output metadata_dataset_offline_selection.json
-.\.venv-benchmark\Scripts\python.exe metadata_dataset.py --selection metadata_dataset_offline_selection.json --output data/metadata-datasets/offline-version
+.\.venv\Scripts\python.exe -m benchmarks.import_offline_dataset --root data/metadata-dataset-sources/offline --review benchmarks/manifests/offline_dataset_review.json --seed-selection benchmarks/manifests/metadata_dataset_selection.json --output benchmarks/manifests/offline-new.json
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.metadata_dataset --selection benchmarks/manifests/offline-new.json --output data/metadata-datasets/offline-version
 ```
 
 The checked-in combined selection already contains these records. For an existing selection filename, run the preparation command directly or choose a new importer output filename. The combined dataset contains 39 capture records, 98 views and 38 distinct garment groups, including the earlier public sample. The fox sweatshirt shares a group with its earlier replay capture so both stay in the same split. Benchmark comparisons select one capture record per garment group, preferring the owner-offline version. Keep the six public images and earlier replay files locally when reproducing the combined selection.
 
 ### Initial selection and dataset extension
 
-A4-24 adds `metadata_dataset.py` and the reviewed initial selection in `metadata_dataset_selection.json`. The selection contains four local garments with front/label/back views and six public single-garment product images. Its three held-out garments and seven tuning garments are frozen by garment identity. The initial dataset is small and covers five categories. Public images are only 60 × 80 pixels. Their fine print identities and brands are unscored, and their size target is `["unknown"]` because there is no label view. Broader categories, zebra patterns and more readable/unreadable labels need additional examples before drawing general model-quality conclusions.
+A4-24 adds `benchmarks/metadata_dataset.py` and the reviewed initial selection in `benchmarks/manifests/metadata_dataset_selection.json`. The selection contains four local garments with front/label/back views and six public single-garment product images. Its three held-out garments and seven tuning garments are frozen by garment identity. The initial dataset is small and covers five categories. Public images are only 60 × 80 pixels. Their fine print identities and brands are unscored, and their size target is `["unknown"]` because there is no label view. Broader categories, zebra patterns and more readable/unreadable labels need additional examples before drawing general model-quality conclusions.
 
 Keep the referenced `data/dataset1/ground_truth_images/` files from the local replay session `ground_truth_20261118T090211.687863Z_4.json`. Obtain version 1 of the public Fashion Product Images (Small) ZIP and save it as `data/metadata-dataset-sources/fashion-product-images-small-v1.zip`. The publisher declares MIT terms. The selection pins the archive and selected image hashes and preserves the source attribution. [Public dataset](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small)
 
 Use the pinned GPU environment and BiRefNet assets described below. From the repository root, run
 
 ```powershell
-.\.venv-benchmark\Scripts\python.exe metadata_dataset.py --selection metadata_dataset_selection.json --public-archive data/metadata-dataset-sources/fashion-product-images-small-v1.zip --output data/metadata-datasets/my-version
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.metadata_dataset --selection benchmarks/manifests/metadata_dataset_selection.json --public-archive data/metadata-dataset-sources/fashion-product-images-small-v1.zip --output data/metadata-datasets/my-version
 ```
 
-The importer extracts only the six selected public images. It checks source hashes, single-garment review evidence, provenance and field types before preparing cutouts through the approved BiRefNet boundary. Existing approved masks can be supplied with `mask`, `mask_sha256` and `checkpoint_sha256` in a view to reuse segmentation. Source paths are relative to the selection JSON and must stay within its directory. Use a new output directory for each run. A failed preparation leaves that output directory absent.
+The importer extracts only the six selected public images. It checks source hashes, single-garment review evidence, provenance and field types before preparing cutouts through the approved BiRefNet boundary. Existing approved masks can be supplied with `mask`, `mask_sha256` and `checkpoint_sha256` in a view to reuse segmentation. Selections in `benchmarks/manifests/` resolve source paths within the repository root. Elsewhere, source paths resolve within the selection file’s directory. Use a new output directory for each run. A failed preparation leaves that output directory absent.
 
 Each completed dataset has `manifest.json`, `coverage.json`, `review.html` and native-size RGBA images. Open `review.html` to inspect cutouts alongside expected metadata. `coverage.json` reports scored/missing field counts by local/public source and split. A JSON `null` annotation is unscored. An empty reviewed pattern/print list means observed absence. Size values must match the selection's `size_options`, which include the existing height options and the reviewed ranges `86/92` and `98/104`. Keep OCR evidence separate from matched options. The checked-in annotations were visually reviewed by Codex and remain available for owner correction.
 
@@ -118,7 +129,7 @@ Use the pinned `.venv-benchmark` environment and model assets installed under **
 ```python
 from pathlib import Path
 from PIL import Image
-from inference import segment_png
+from sls.inference import segment_png
 
 with Image.open("source.png") as source:
     png = segment_png(source, "label")
@@ -138,7 +149,7 @@ Run the manifest-defined still-image benchmark directly on Windows using Python 
 .\.venv\Scripts\python.exe -m venv .venv-benchmark
 .\.venv-benchmark\Scripts\python.exe -m pip install "Pillow>=11"
 $manifest = (Get-ChildItem data/dataset1/ground_truth_*.json | Select-Object -First 1).FullName
-.\.venv-benchmark\Scripts\python.exe benchmark.py --manifest $manifest --output data/benchmark-runs/smoke-01 --candidate diagnostic=benchmark:synthetic_mask
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.benchmark --manifest $manifest --output data/benchmark-runs/smoke-01 --candidate diagnostic=benchmarks.benchmark:synthetic_mask
 ```
 
 Select the intended session JSON explicitly when multiple manifests exist. The diagnostic adapter draws a synthetic rectangle to verify the runner. Actual model adapters and model-quality comparisons are tracked in A4-19. Native Windows execution is required on this workstation, which cannot install WSL.
@@ -155,23 +166,23 @@ Install the pinned CUDA 12.4 benchmark environment and download the model assets
 
 ```powershell
 .\.venv-benchmark\Scripts\python.exe -m pip install -r requirements-benchmark.txt
-.\.venv-benchmark\Scripts\python.exe benchmark_assets.py
-.\.venv-benchmark\Scripts\python.exe compare_models.py --manifest $manifest --output data/benchmark-runs/native-smoke --split tuning --limit 3
-.\.venv-benchmark\Scripts\python.exe compare_models.py --manifest $manifest --output data/benchmark-runs/comparison-01
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.benchmark_assets
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.compare_models --manifest $manifest --output data/benchmark-runs/native-smoke --split tuning --limit 3
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.compare_models --manifest $manifest --output data/benchmark-runs/comparison-01
 ```
 
 Review the smoke logs and `comparison.json` before starting the full run. The three candidates run sequentially in fresh processes. Each candidate directory contains the A4-18 masks/index/results plus `metrics.json`. The parent directory records package versions, pipeline source hashes, GPU details, complete package freeze and worker logs. The worker requires a working CUDA provider and records a preparation failure if it cannot initialize one. `--split tuning --limit 3` restricts the smoke test to the first tuning recording's three views while retaining the complete split in the index.
 
 U²-Net and BiRefNet use pinned ONNX weights with their documented preprocessing. Grounding DINO tiny uses a fixed clothing vocabulary and selects the highest-scoring qualifying box, using original query order to break ties. SAM 2.1 small segments that box. All three views use the same settings, including label shots whose intended foreground is the fabric and attached label. No manual metadata enters inference. Grounding DINO uses its Transformers implementation with custom CUDA kernels disabled, avoiding a native extension build.
 
-`preparation_seconds` includes imports, checkpoint validation and model loading. `cold_model_ready_seconds` adds the first inference attempt. Warm p95 uses the nearest-rank percentile of subsequent attempts, including failed detections. A separate successful-attempt p95 is recorded. Inference timing includes preprocessing, device computation and mask postprocessing, with CPU mask materialization completing GPU work. It excludes reading source PNGs and writing result files. NVML samples total device memory every 50 ms, recording its starting value, peak and increase. Other GPU applications can affect these device-wide figures. The results report records the measured environment and model-use terms in `BENCHMARK_REPORT.md`.
+`preparation_seconds` includes imports, checkpoint validation and model loading. `cold_model_ready_seconds` adds the first inference attempt. Warm p95 uses the nearest-rank percentile of subsequent attempts, including failed detections. A separate successful-attempt p95 is recorded. Inference timing includes preprocessing, device computation and mask postprocessing, with CPU mask materialization completing GPU work. It excludes reading source PNGs and writing result files. NVML samples total device memory every 50 ms, recording its starting value, peak and increase. Other GPU applications can affect these device-wide figures. The results report records the measured environment and model-use terms in `docs/BENCHMARK_REPORT.md`.
 
 ### Review masks and record the owner decision
 
 Generate a local review sheet from the completed comparison using the benchmark environment and Pillow.
 
 ```powershell
-.\.venv-benchmark\Scripts\python.exe review_masks.py --comparison data/benchmark-runs/a4-19-comparison-01 --output data/mask-reviews/a4-20
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.review_masks --comparison data/benchmark-runs/a4-19-comparison-01 --output data/mask-reviews/a4-20
 Start-Process data/mask-reviews/a4-20/index.html
 node --test tests/test_mask_review.cjs
 ```
@@ -180,22 +191,22 @@ The output directory must be new. The sheet groups all frames by garment and pos
 
 Judge each candidate for correct garment, preserved edges/openings, removed background and readable attached labels. Label readability can be marked inapplicable when the source contains no readable attached label. Any rework criterion makes the pair rework. A pair passes when every criterion is pass or applicable label exemption. Incomplete judgments stay pending. Technical failures count as rework and are also counted separately. The held-out table reports each candidate and position, including pending counts. Add notes and mark representative failures for the failure list. The current dataset contains 14 held-out garments, 42 held-out views and 126 held-out candidate/view pairs.
 
-Judgments save in browser local storage when available. Export JSON regularly, especially when opening via a file URL. Restore checks the review identity before replacing the current judgments. Keep the export with the sheet and `identity-key.json`, which maps letters to pipelines, preserves the run settings and source index, and contains detailed technical diagnostics. Consult this key after blind scoring. The owner can select one candidate, choose a candidate for each position, or request another trial, with a name and rationale. An export may contain a pending decision and incomplete judgments. Record the owner's final choice, exact settings from the key and `BENCHMARK_REPORT.md`, held-out results, representative failures and trade-offs in `SLS_SPEC.md` before model integration.
+Judgments save in browser local storage when available. Export JSON regularly, especially when opening via a file URL. Restore checks the review identity before replacing the current judgments. Keep the export with the sheet and `identity-key.json`, which maps letters to pipelines, preserves the run settings and source index, and contains detailed technical diagnostics. Consult this key after blind scoring. The owner can select one candidate, choose a candidate for each position, or request another trial, with a name and rationale. An export may contain a pending decision and incomplete judgments. Record the owner's final choice, exact settings from the key and `docs/BENCHMARK_REPORT.md`, held-out results, representative failures and trade-offs in `docs/SLS_SPEC.md` before model integration.
 
-The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all three positions because it handles difficult edges better and produces sharper edges. Items will be captured on a hanger or flat surface with no humans in frame, so hand removal is outside the acceptance requirements. The exact evaluated settings, runtime trade-offs, partial held-out ratings and representative failures are recorded in `SLS_SPEC.md`. Earlier review exports used a combined hands/background criterion and retain their historical ratings.
+The owner selected **BiRefNet general (Candidate A)** on 2026-11-17 for all three positions because it handles difficult edges better and produces sharper edges. Items will be captured on a hanger or flat surface with no humans in frame, so hand removal is outside the acceptance requirements. The exact evaluated settings, runtime trade-offs, partial held-out ratings and representative failures are recorded in `docs/SLS_SPEC.md`. Earlier review exports used a combined hands/background criterion and retain their historical ratings.
 
 ## Metadata model comparison
 
 A4-25 evaluates Qwen3-VL-4B, Qwen3-VL-8B in NF4 and Fashion Florence against the A4-24 dataset. Run from the repository root in the pinned CUDA environment. Downloading model assets requires internet access and about 26 GB of disk space. Inference uses local files.
 
-The completed comparison selected Qwen3-VL-8B in NF4 for A4-27's editable suggestions. It achieved 5/7 held-out category matches and 7/7 size matches, with ten field corrections across 38 annotated fields. Print hierarchy and character recognition need review. The selected configuration and full trade-offs are recorded in `METADATA_BENCHMARK_REPORT.md`.
+The completed comparison selected Qwen3-VL-8B in NF4 for A4-27's editable suggestions. It achieved 5/7 held-out category matches and 7/7 size matches, with ten field corrections across 38 annotated fields. Print hierarchy and character recognition need review. The selected configuration and full trade-offs are recorded in `docs/METADATA_BENCHMARK_REPORT.md`.
 
 ```powershell
 .\.venv-benchmark\Scripts\python.exe -m pip install -r requirements-benchmark.txt
-.\.venv-benchmark\Scripts\python.exe metadata_assets.py
-.\.venv-benchmark\Scripts\python.exe metadata_benchmark.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --candidate qwen4b --split tuning --limit 1 --output data/metadata-benchmarks/smoke-new
-.\.venv-benchmark\Scripts\python.exe compare_metadata.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split tuning --output data/metadata-benchmarks/tuning-new
-.\.venv-benchmark\Scripts\python.exe compare_metadata.py --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split held-out --output data/metadata-benchmarks/held-out-new --segmentation-manifest data/dataset1/ground_truth_20261118T090211.687863Z_4.json
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.metadata_assets
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.metadata_benchmark --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --candidate qwen4b --split tuning --limit 1 --output data/metadata-benchmarks/smoke-new
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.compare_metadata --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split tuning --output data/metadata-benchmarks/tuning-new
+.\.venv-benchmark\Scripts\python.exe -m benchmarks.compare_metadata --manifest data/metadata-datasets/a4-24-offline-v1/manifest.json --split held-out --output data/metadata-benchmarks/held-out-new --segmentation-manifest data/dataset1/ground_truth_20261118T090211.687863Z_4.json
 ```
 
 Review tuning results and freeze the configuration before evaluating held-out garments. The runner groups repeated captures by garment, preferring the owner's offline annotations for the recaptured fox sweatshirt. Each model receives only prepared image pixels, capture positions and the shared schema/options. Source filenames and annotations stay outside inference. Images are cropped to their alpha bounds, composited on white and resized proportionally to at most 1024 pixels per side. Qwen receives all garment views together. Florence processes each view separately with its fashion prompt or label OCR task.
@@ -204,7 +215,7 @@ Each worker saves checkpoint, dataset and code hashes, dependency versions, prom
 
 `scores.json` contains exact field accuracy, set precision/recall/F1, coverage and denominators, split/local/public breakdowns and readable-label cases. Missing predictions count as correction-required. `corrections.json` lists field differences for review. Print false positives measure disagreements with reviewed labels and need visual review before classifying them as unsupported identities. OCR character error rate uses the owner's verbatim size-label references. Legacy replay evidence combines brand and size in prose and is excluded from that CER denominator. Brand and matched-size accuracy cover all annotated records. Correction counts estimate fields requiring editing, with no measured human editing time.
 
-Fashion Florence has a broad fashion-tag schema. Its unsupported brand, pattern and print fields remain explicit null predictions, and its broad category outputs remain visible for scoring. A strict, in-memory conversion loads its original weights into native Transformers Florence classes. Downloaded assets remain intact. See `METADATA_BENCHMARK_REPORT.md` for measured results, model selection and limitations.
+Fashion Florence has a broad fashion-tag schema. Its unsupported brand, pattern and print fields remain explicit null predictions, and its broad category outputs remain visible for scoring. A strict, in-memory conversion loads its original weights into native Transformers Florence classes. Downloaded assets remain intact. See `docs/METADATA_BENCHMARK_REPORT.md` for measured results, model selection and limitations.
 
 ## Snap processing
 

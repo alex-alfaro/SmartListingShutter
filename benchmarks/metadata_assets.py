@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
-from benchmark import write_json
-from metadata_models import MODELS
+from benchmarks.benchmark import write_json
+from sls.metadata_models import MODELS
 
 
 def main():

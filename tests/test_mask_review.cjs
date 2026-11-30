@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { outcome, summarize, validateReview } = require('../mask_review.js');
+const { outcome, summarize, validateReview } = require('../sls/web/mask_review.js');
 const entry = { id: '0000-label', position: 'label', recording: 'one.mov', split: 'held-out', candidates: { A: { status: 'ok' } } };
 const data = { review_id: 'test', aliases: ['A'], entries: [entry] };
 const judgment = { criteria: { garment: 'pass', edges: 'pass', background: 'pass', label: 'na' }, notes: '', representative: false };

@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from diagnostics import configure_logging, diagnose, logger, request_id
-from local_inference import run_worker
+from sls.diagnostics import configure_logging, diagnose, logger, request_id
+from sls.local_inference import run_worker
 
 
 class DiagnosticsTests(unittest.TestCase):
@@ -59,14 +59,14 @@ class DiagnosticsTests(unittest.TestCase):
 
         outcomes = [subprocess.CompletedProcess([], 1, stderr="CUDA failed"),
                     subprocess.TimeoutExpired([], 600, stderr=b"loading stalled")]
-        with tempfile.TemporaryDirectory() as root, patch("local_inference.ROOT", Path(root)):
+        with tempfile.TemporaryDirectory() as root, patch("sls.local_inference.ROOT", Path(root)):
             with self.assertLogs("sls", logging.INFO) as logs:
-                with patch("local_inference.subprocess.run", side_effect=outcomes):
+                with patch("sls.local_inference.subprocess.run", side_effect=outcomes):
                     with self.assertRaises(ValueError):
                         run_worker("metadata", {"front": image})
                     with self.assertRaises(subprocess.TimeoutExpired):
                         run_worker("metadata", {"front": image})
-                with patch("local_inference.subprocess.run", side_effect=success):
+                with patch("sls.local_inference.subprocess.run", side_effect=success):
                     self.assertEqual(run_worker("segment", {"front": image}), b"png")
             content = "\n".join(logs.output)
             for expected in ("waiting for GPU", "gpu_wait=", "CUDA failed", "timed out",

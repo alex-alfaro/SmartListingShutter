@@ -5,14 +5,14 @@ import importlib
 import io
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import random
 import re
 import time
 
 from PIL import Image, ImageDraw
 
-from workflow import POSITIONS
+from sls.workflow import POSITIONS
 
 
 def write_json(path, value):
@@ -64,6 +64,8 @@ def synthetic_mask(image, position):
 
 def load_adapter(specification):
     module, name = specification.split(":", 1)
+    # Historical run configurations use the original top-level adapter names.
+    module = {"benchmark": "benchmarks.benchmark", "benchmark_models": "sls.benchmark_models"}.get(module, module)
     adapter = getattr(importlib.import_module(module), name)
     if not callable(adapter):
         raise ValueError("Adapter must be callable.")
@@ -81,7 +83,7 @@ def run(manifest, output, candidates, seed=18, tuning_fraction=0.8, split=None, 
         raise ValueError("Candidate names must contain letters, digits, underscores or hyphens.")
     if len({name.casefold() for name in candidates}) != len(candidates):
         raise ValueError("Candidate names must be unique ignoring case on Windows.")
-    if any(Path(name).is_reserved() for name in candidates):
+    if any(PureWindowsPath(name).is_reserved() for name in candidates):
         raise ValueError("Candidate names must avoid Windows reserved filenames.")
     index = index_manifest(manifest, seed, tuning_fraction)
     entries = [entry for entry in index["images"] if split is None or entry["split"] == split]

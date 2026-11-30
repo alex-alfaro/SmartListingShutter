@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from benchmark_assets import verify_snapshot
+from benchmarks.benchmark_assets import verify_snapshot
 
-ROOT = Path(__file__).resolve().parent / "data" / "models"
+ROOT = Path(__file__).resolve().parents[1] / "data" / "models"
 PROMPT = "clothing. shirt. trousers. shorts. dress. skirt. jacket. sweater. bodysuit. garment fabric."
 
 
