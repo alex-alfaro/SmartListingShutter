@@ -29,6 +29,34 @@ For example, set only `SLS_BACKGROUND_PROVIDER=photoroom` and its key to use Pho
 
 SLS keeps the original photo’s color pixels and applies the returned alpha channel at the original dimensions. Metadata suggestions remain editable before confirmation. Provider failures surface for retry, which sends a new request and may incur another charge. See the [Photoroom API](https://docs.photoroom.com/remove-background-api-basic-plan), [OpenAI API](https://platform.openai.com/docs/api-reference/chat/create) and [Anthropic vision guide](https://platform.claude.com/docs/en/build-with-claude/vision).
 
+### Run on a machine without a GPU
+
+Select Photoroom for background removal and either OpenAI or Anthropic for metadata. With both stages external, the studio needs only the shared runtime in `requirements-external.txt`. You can skip the CUDA setup and model downloads. The machine needs internet access to the selected providers.
+
+From the repository root, with `PHOTOROOM_API_KEY` and `OPENAI_API_KEY` already set in the server environment, run:
+
+**Linux or macOS**
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-external.txt
+export SLS_BACKGROUND_PROVIDER=photoroom
+export SLS_METADATA_PROVIDER=openai
+.venv/bin/python app.py
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-external.txt
+$env:SLS_BACKGROUND_PROVIDER = "photoroom"
+$env:SLS_METADATA_PROVIDER = "openai"
+.\.venv\Scripts\python.exe app.py
+```
+
+For Anthropic, set `SLS_METADATA_PROVIDER=anthropic` and supply `ANTHROPIC_API_KEY` alongside the Photoroom key. If either stage uses its local default, follow the GPU setup below for that stage.
+
 ## Next milestone — searchable metadata
 
 A4-12 will benchmark local models on existing BiRefNet cutouts and public single-garment images before adding automatic suggestions. Its predefined schema contains category (Shape), one or two main colors, brand OCR, a size array from label OCR and options-list matching (`["unknown"]` when undetermined), at most two patterns, and flattened print labels such as `["Paw Patrol", "Chase"]`. A4-24 provides dataset preparation and an initial reviewed selection. The owner will supply the remaining images. A4-25 combines the runner, comparison and selection, and A4-27 combines extraction, studio/storage integration and end-to-end verification. Benchmarking selected Qwen3-VL-8B NF4. The studio now provides editable local suggestions and retains worker-reviewed final metadata.
@@ -39,7 +67,7 @@ The runtime pins Gradio 6.10.0 to share Hugging Face Hub 0.36.0 with the selecte
 
 The studio now extracts editable metadata after all three cutouts are ready. Review Shape, one or two required colors, brand, comma-separated sizes, up to two patterns and flattened print labels. Size suggestions match label OCR against the built-in and previously saved options, with `unknown` for unreadable labels. The original output, OCR, configuration and field correction count are saved with the final metadata. Retakes clear automatic values and preserve worker edits. Metadata fields appear only after successful extraction and can then be corrected. Use Generate metadata after reviewing all three cutouts. Failures offer Retry metadata. Empty patterns and prints display No pattern and No print placeholders.
 
-Install `requirements.txt` in the app environment and download assets with `benchmarks/metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
+For local GPU inference, install `requirements.txt` in the app environment and download assets with `benchmarks/metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
 Run the real-model callback smoke with `.\.venv\Scripts\python.exe -m benchmarks.studio_smoke --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
