@@ -14,14 +14,14 @@ from sls.metadata import SIZE_OPTIONS, validate_metadata
 
 def run():
     metadata = inference.provider("METADATA")
-    if inference.provider("BACKGROUND") != "photoroom" or metadata == "local":
-        raise ValueError("Set SLS_BACKGROUND_PROVIDER=photoroom and SLS_METADATA_PROVIDER=openai or anthropic.")
+    if inference.provider("BACKGROUND") != "claid" or metadata == "local":
+        raise ValueError("Set SLS_BACKGROUND_PROVIDER=claid and SLS_METADATA_PROVIDER=openai or anthropic.")
     # Check both credentials before spending quota on the first request.
-    api_key("PHOTOROOM_API_KEY")
+    api_key("CLAID_API_KEY")
     api_key(f"{metadata.upper()}_API_KEY")
 
     frame, _ = sample()
-    print("Sending the generated sample shirt to Photoroom.", flush=True)
+    print("Sending the generated sample shirt to Claid.ai.", flush=True)
     png = inference.segment_png(frame, "front")
     with Image.open(BytesIO(png), formats=["PNG"]) as cutout:
         if cutout.mode != "RGBA" or cutout.size != frame.size:

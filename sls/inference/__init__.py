@@ -11,8 +11,8 @@ def segment_png(frame, position, backend=None):
     if provider("BACKGROUND") == "local":
         from .local import runtime
         return runtime.segment_png(frame, position)
-    from .providers.photoroom import photoroom_mask
-    return segmentation.segment_png(frame, position, photoroom_mask)
+    from .providers.claid import claid_mask
+    return segmentation.segment_png(frame, position, claid_mask)
 
 
 def extract_metadata(images, size_options):

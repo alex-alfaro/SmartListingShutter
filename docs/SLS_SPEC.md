@@ -19,7 +19,7 @@ Current pilot acceptance covers automatic camera startup, numbering before captu
 
 ## Inference provider selection
 
-The server selects background removal and metadata extraction independently. Both default to local models. When configured, Photoroom receives a single selected frame for background removal. SLS applies only its aligned alpha mask to the frozen source. OpenAI or Anthropic receives prepared cutouts and the shop schema on explicit metadata extraction. The station identifies external destinations before capture. API keys stay on the server. Provider failures use the existing retry flow.
+The server selects background removal and metadata extraction independently. Both default to local models. When configured, Claid.ai receives a single selected frame for background removal. SLS applies only its aligned alpha mask to the frozen source. OpenAI or Anthropic receives prepared cutouts and the shop schema on explicit metadata extraction. The station identifies external destinations before capture. API keys stay on the server. Provider failures use the existing retry flow.
 
 ## Implementation and storage
 

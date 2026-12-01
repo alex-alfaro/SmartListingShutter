@@ -29,8 +29,8 @@ def camera_preview(functions, *, replay=False):
 
     template = (base / "station.html").read_text().replace("<!--slots-->", slots)
     notices = []
-    if provider("BACKGROUND") == "photoroom":
-        notices.append("Snap and Retry send the frozen frame to Photoroom.")
+    if provider("BACKGROUND") == "claid":
+        notices.append("Snap and Retry send the frozen frame to Claid.ai.")
     metadata_provider = provider("METADATA")
     if metadata_provider != "local":
         notices.append(f"Extract metadata sends garment cutouts to {metadata_provider.title()}.")
