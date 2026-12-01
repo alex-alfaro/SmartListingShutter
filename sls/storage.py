@@ -81,9 +81,11 @@ class ListingStorage:
         listing_id = str(UUID(review.id))
         if review.image.mode != "RGBA" or review.image.getchannel("A").getextrema() != (0, 255):
             raise ValueError("A transparent garment cutout is required.")
-        return self._save_images(listing_id, session_id, review.category, review.colors,
-                                 {"front": review.image}, {"category": review.original_category,
-                                                          "colors": review.original_colors})
+        final = dict(category=review.category, colors=list(review.colors), brand="", size=["unknown"],
+                     patterns=[], prints=[])
+        original = {"category": review.original_category, "colors": review.original_colors}
+        return self._save_images(listing_id, session_id, final, {"front": review.image}, original,
+                                 legacy_size="")
 
     def reserve(self, listing_id, session_id):
         """Allocate once per draft UUID, including repeated opens and save retries."""
@@ -126,12 +128,11 @@ class ListingStorage:
                 raise ValueError("Raw photos must match cutout dimensions.")
         listing_id = str(UUID(listing_id))
         self.reserve(listing_id, session_id)
-        return self._save_images(listing_id, session_id, final["category"], final["colors"], photos,
-                                 suggestions or {}, final["brand"], final["size"], recording, raw_photos,
-                                 final["patterns"], final["prints"])
+        return self._save_images(listing_id, session_id, final, photos, suggestions or {},
+                                 recording=recording, raw_photos=raw_photos)
 
-    def _save_images(self, listing_id, session_id, category, colors, photos, suggestions, brand="", size="", recording=None,
-                     raw_photos=None, patterns=None, prints=None):
+    def _save_images(self, listing_id, session_id, final, photos, suggestions, *,
+                     recording=None, raw_photos=None, legacy_size=None):
         db = self._connect()
         written = []
         try:
@@ -159,17 +160,15 @@ class ListingStorage:
             db.execute("""INSERT INTO listings (id, session_id, status, category, colors,
                        front_image_path, created_at, updated_at, suggestions, brand, size)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (
-                listing_id, session_id, "confirmed", category,
-                json.dumps(colors), f"{listing_id}-front.png", now, now,
-                json.dumps(suggestions), brand, ", ".join(size) if isinstance(size, list) else size,
+                listing_id, session_id, "confirmed", final["category"],
+                json.dumps(final["colors"]), f"{listing_id}-front.png", now, now,
+                json.dumps(suggestions), final["brand"], ", ".join(final["size"]) if legacy_size is None else legacy_size,
             ))
-            final = dict(category=category, colors=list(colors), brand=brand, size=size_array(size),
-                         patterns=patterns or [], prints=prints or [])
             correction = corrections(final, suggestions["fields"]) if "fields" in suggestions else None
             db.execute("UPDATE listings SET size_values=?, patterns=?, prints=?, corrections=? WHERE id=?",
                        (json.dumps(final["size"]), json.dumps(final["patterns"]), json.dumps(final["prints"]),
                         json.dumps(correction), listing_id))
-            choices = [("brand", brand)] + [("size", value) for value in final["size"]] + [("color", color) for color in colors]
+            choices = [("brand", final["brand"])] + [("size", value) for value in final["size"]] + [("color", color) for color in final["colors"]]
             db.executemany("INSERT OR IGNORE INTO choices VALUES (?, ?)",
                            [(field, value) for field, value in choices if value])
             if recording:

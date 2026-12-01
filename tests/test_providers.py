@@ -67,6 +67,13 @@ class ProviderTests(unittest.TestCase):
                     result = inference.extract_metadata({"label": self.frame}, ["92"])
                 self.assertEqual(result["fields"]["size"], ["92"])
                 self.assertEqual(result["configuration"], {"provider": selected, "model": "fixture-model"})
+                if selected == "openai":
+                    self.assertEqual(send.call_args.args[0], "https://api.openai.com/v1/chat/completions")
+                    self.assertEqual(send.call_args.kwargs["headers"], {"Authorization": "Bearer fixture"})
+                else:
+                    self.assertEqual(send.call_args.args[0], "https://api.anthropic.com/v1/messages")
+                    self.assertEqual(send.call_args.kwargs["headers"],
+                                     {"x-api-key": "fixture", "anthropic-version": "2023-06-01"})
                 blocks = send.call_args.kwargs["json"]["messages"][0]["content"]
                 self.assertEqual(blocks[1]["text"], "label")
                 self.assertEqual(blocks[2]["type"], "image_url" if selected == "openai" else "image")
