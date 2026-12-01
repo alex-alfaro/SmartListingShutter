@@ -6,6 +6,8 @@ from threading import Lock
 
 from PIL import Image, ImageDraw
 
+from sls.provider_errors import ProviderError
+
 
 BIREFNET_SHA256 = "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c"
 
@@ -76,6 +78,8 @@ def segment(frame, position, backend=None):
     try:
         # Adapters receive a disposable copy so mutation cannot change saved pixels.
         mask = adapter(frozen.copy(), position)
+    except ProviderError:
+        raise
     except Exception as error:
         raise ValueError(f"Garment processing failed. Retry or retake the photo. {error}") from error
     return apply_mask(frozen, mask)

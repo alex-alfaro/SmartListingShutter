@@ -15,6 +15,7 @@ from PIL import Image
 from app import create_app
 from sls.drafts import DraftStore
 from sls.diagnostics import request_id
+from sls.provider_errors import ProviderError
 from sls.storage import ListingStorage
 
 
@@ -75,14 +76,16 @@ class DraftTests(unittest.TestCase):
                     station.start_metadata(dict(data, captures=captures))
                 captures['front'] = replacement['capture']
             suggestion = dict(fields=dict(category='top', colors=['red'], brand='unknown', size=['unknown'], patterns=[], prints=[]))
-            with patch('sls.studio.extract_metadata', side_effect=[ValueError('GPU failed'), suggestion]) as extract:
+            with patch('sls.studio.extract_metadata', side_effect=[ValueError('GPU failed'), ProviderError('OpenAI returned HTTP 429.'), suggestion]) as extract:
                 request = dict(data, captures=captures)
                 job = station.start_metadata(request)
-                self.assertEqual(self.wait(station, data, job)['state'], 'failed')
+                self.assertEqual(self.wait(station, data, job)['error'], 'Processing failed. Retry the job.')
+                job = station.start_metadata(request)
+                self.assertEqual(self.wait(station, data, job)['error'], 'OpenAI returned HTTP 429.')
                 job = station.start_metadata(request)
                 self.assertEqual(self.wait(station, data, job)['state'], 'complete')
                 self.assertEqual(station.start_metadata(request), job)
-                self.assertEqual(extract.call_count, 2)
+                self.assertEqual(extract.call_count, 3)
             restarted = DraftStore(root)
             self.assertEqual(restarted.poll(data['draft'], data['session'], data['id'], job['job'])['state'], 'complete')
             with self.assertRaises(ValueError):

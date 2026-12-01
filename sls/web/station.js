@@ -132,7 +132,7 @@ async function processPhoto(position) {
         if (!element.isConnected || processing[position] !== shot) return;
         if (error.jobFailed) delete shot.job;
         shot.state = 'failed';
-        message.textContent = 'Could not process ' + position + '. Select it to retry processing or retake.';
+        message.textContent = error.jobFailed ? error.message : 'Could not process ' + position + '. Select it to retry processing or retake.';
     }
     frozen = false;
     refresh();
@@ -186,10 +186,10 @@ async function suggestMetadata() {
         metadataStatus.textContent = 'Review all suggestions. Confidence is unavailable.' +
             (missing.length ? ' Missing or unknown: ' + missing.join(', ') + '.' : '');
         find('[data-ocr]').textContent = 'Label size OCR: ' + (result.suggestion.ocr_text || '(unreadable)');
-    } catch {
+    } catch (error) {
         if (!element.isConnected || metadata !== request) return;
         request.state = 'failed';
-        metadataStatus.textContent = 'Metadata extraction failed or disconnected. Retry to reconnect or run again.';
+        metadataStatus.textContent = error.jobFailed ? error.message : 'Metadata extraction failed or disconnected. Retry to reconnect or run again.';
     }
     refresh();
 }

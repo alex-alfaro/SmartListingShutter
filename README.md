@@ -119,6 +119,8 @@ The returned PNG preserves the source dimensions and RGB pixels, with the inferr
 
 SLS stores its database in `data/listings.sqlite3`, confirmed photos in `data/images/`, and per-process server logs in `data/logs/`. Set `SLS_DATA_DIR` to relocate studio data, including replay inputs. Local model checkpoints use the repository’s `data/models/` and `data/metadata-models/` directories. To back up listings, stop the studio and copy the entire studio data directory. Pending capture drafts can be recovered after reload and expire after 24 hours of inactivity.
 
+Claid logs cutout dimensions and color mode. To save downloaded cutouts for troubleshooting, set `SLS_CLAID_DEBUG_DIR` to an existing writable directory before starting the server. Unset it and restart to stop saving copies. Delete the saved `claid-cutout-*.png` files after diagnosis. Provider request errors include the HTTP status and available API error code and message.
+
 ## Tests and evaluation
 
 Run the offline regression suites from the repository root with the Python environment activated and Node.js installed:

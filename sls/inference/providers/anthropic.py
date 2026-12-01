@@ -2,6 +2,7 @@
 
 import os
 
+from sls.provider_errors import ProviderError
 from ..config import api_key
 from .http import post
 
@@ -13,7 +14,7 @@ def predict(prompt, views):
     for position, pixels in views:
         content.append({"type": "text", "text": position})
         content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": pixels}})
-    response = post("https://api.anthropic.com/v1/messages",
+    response = post("Anthropic", "https://api.anthropic.com/v1/messages",
                     headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
                     json={"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": 1024})
     try:
@@ -21,4 +22,4 @@ def predict(prompt, views):
         raw = "".join(block["text"] for block in result["content"] if block["type"] == "text")
         return raw, result.get("model", model)
     except (ValueError, KeyError, TypeError):
-        raise ValueError("anthropic returned unusable garment metadata. Retry extraction.") from None
+        raise ProviderError("anthropic returned unusable garment metadata. Retry extraction.") from None

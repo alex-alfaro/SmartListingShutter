@@ -2,6 +2,8 @@
 
 import os
 
+from sls.provider_errors import ProviderError
+
 
 def provider(stage):
     setting = f"SLS_{stage}_PROVIDER"
@@ -15,5 +17,5 @@ def provider(stage):
 def api_key(name):
     key = os.getenv(name, "").strip()
     if not key:
-        raise ValueError(f"Set {name} in the server environment and restart the studio.")
+        raise ProviderError(f"Set {name} in the server environment and restart the studio.")
     return key

@@ -14,6 +14,7 @@ from filelock import FileLock, Timeout
 from PIL import Image
 
 from sls.diagnostics import logger
+from sls.provider_errors import ProviderError
 
 
 class DraftStore:
@@ -77,10 +78,11 @@ class DraftStore:
                 outcome = dict(state="complete", kind=kind, result=result)
                 logger.info("Draft job completed kind=%s job=%s elapsed=%.3fs",
                             kind, job_id, time.monotonic() - started)
-            except Exception:
+            except Exception as error:
                 logger.exception("Draft job failed kind=%s job=%s elapsed=%.3fs",
                                  kind, job_id, time.monotonic() - started)
-                outcome = dict(state="failed", kind=kind, error="Processing failed. Retry the job.")
+                detail = str(error) if isinstance(error, ProviderError) else "Processing failed. Retry the job."
+                outcome = dict(state="failed", kind=kind, error=detail)
             try:
                 with self.locked(token, session, item) as (_, data):
                     data["jobs"][job_id] = outcome
