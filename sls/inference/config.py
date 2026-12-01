@@ -2,11 +2,13 @@
 
 import os
 
+from sls.provider_errors import ProviderError
+
 
 def provider(stage):
     setting = f"SLS_{stage}_PROVIDER"
     selected = os.getenv(setting, "local").strip().lower()
-    choices = {"BACKGROUND": ("local", "photoroom"), "METADATA": ("local", "openai", "anthropic")}
+    choices = {"BACKGROUND": ("local", "claid"), "METADATA": ("local", "openai", "anthropic")}
     if selected not in choices[stage]:
         raise ValueError(f"{setting} must be one of {', '.join(choices[stage])}.")
     return selected
@@ -15,5 +17,5 @@ def provider(stage):
 def api_key(name):
     key = os.getenv(name, "").strip()
     if not key:
-        raise ValueError(f"Set {name} in the server environment and restart the studio.")
+        raise ProviderError(f"Set {name} in the server environment and restart the studio.")
     return key

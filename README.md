@@ -10,9 +10,9 @@ Background removal and metadata extraction are independent. Both default to loca
 
 | Setup | Background removal | Metadata extraction | Requirements |
 | --- | --- | --- | --- |
-| GPU-free | Photoroom | OpenAI or Anthropic | Internet access and API keys for both stages |
+| GPU-free | Claid.ai | OpenAI or Anthropic | Internet access and API keys for both stages |
 | Local | BiRefNet | Qwen3-VL-8B in 4-bit precision | Compatible NVIDIA GPU, CUDA runtime dependencies and downloaded weights |
-| Mixed | Local or Photoroom | Local or an external provider | GPU setup for the local stage and credentials for the external stage |
+| Mixed | Local or Claid.ai | Local or an external provider | GPU setup for the local stage and credentials for the external stage |
 
 ## Get started
 
@@ -41,17 +41,17 @@ py -3.12 -m venv .venv
 
 ### Option 1 — Run without a GPU
 
-Supply `PHOTOROOM_API_KEY` and either `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in the server’s environment. Set the keys in the shell that launches SLS or inject them with your secret manager. SLS reads process environment variables directly; a standalone `.env` file is not loaded automatically. Install and check the lightweight runtime:
+Supply `CLAID_API_KEY` and either `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in the server’s environment. Set the keys in the shell that launches SLS or inject them with your secret manager. SLS reads process environment variables directly; a standalone `.env` file is not loaded automatically. Install and check the lightweight runtime:
 
 ```sh
 python -m pip install -r requirements-external.txt
 python -m pip check
 ```
 
-Select both providers before starting the server. For Photoroom and OpenAI on Linux or macOS:
+Select both providers before starting the server. For Claid.ai and OpenAI on Linux or macOS:
 
 ```sh
-export SLS_BACKGROUND_PROVIDER=photoroom
+export SLS_BACKGROUND_PROVIDER=claid
 export SLS_METADATA_PROVIDER=openai
 python app.py
 ```
@@ -59,14 +59,14 @@ python app.py
 The same configuration in PowerShell:
 
 ```powershell
-$env:SLS_BACKGROUND_PROVIDER = "photoroom"
+$env:SLS_BACKGROUND_PROVIDER = "claid"
 $env:SLS_METADATA_PROVIDER = "openai"
 python app.py
 ```
 
 For Anthropic, use `anthropic` as the metadata provider. The default vision models are `gpt-4.1-mini` and `claude-sonnet-4-6` respectively. Set `SLS_METADATA_MODEL` to override the selected provider’s model.
 
-Snap, Retake and Retry can send a frozen frame to Photoroom. Explicit metadata extraction sends prepared cutouts to the selected vision provider. These requests use the server’s keys and may incur charges.
+Snap, Retake and Retry can send a frozen frame to Claid.ai. Explicit metadata extraction sends prepared cutouts to the selected vision provider. These requests use the server’s keys and may incur charges.
 
 ### Option 2 — Run local models
 
@@ -119,6 +119,8 @@ The returned PNG preserves the source dimensions and RGB pixels, with the inferr
 
 SLS stores its database in `data/listings.sqlite3`, confirmed photos in `data/images/`, and per-process server logs in `data/logs/`. Set `SLS_DATA_DIR` to relocate studio data, including replay inputs. Local model checkpoints use the repository’s `data/models/` and `data/metadata-models/` directories. To back up listings, stop the studio and copy the entire studio data directory. Pending capture drafts can be recovered after reload and expire after 24 hours of inactivity.
 
+Claid logs cutout dimensions and color mode. To save downloaded cutouts for troubleshooting, set `SLS_CLAID_DEBUG_DIR` to an existing writable directory before starting the server. Unset it and restart to stop saving copies. Delete the saved `claid-cutout-*.png` files after diagnosis. Provider request errors include the HTTP status and available API error code and message.
+
 ## Tests and evaluation
 
 Run the offline regression suites from the repository root with the Python environment activated and Node.js installed:
@@ -128,7 +130,7 @@ python -m unittest discover -s tests -v
 node --test tests/*.cjs
 ```
 
-For a **live external API check**, configure both external providers and their keys, then run `python -m benchmarks.provider_smoke --live`. It generates a sample shirt in memory, checks the Photoroom cutout and validates metadata from the selected vision provider. A successful run makes two billable API requests. This command runs separately from the offline tests.
+For a **live external API check**, configure both external providers and their keys, then run `python -m benchmarks.provider_smoke --live`. It generates a sample shirt in memory, checks the Claid.ai cutout and validates metadata from the selected vision provider. A successful run makes two billable API requests. This command runs separately from the offline tests.
 
 For the **local GPU callback smoke test**, set both providers to local and run `python -m benchmarks.studio_smoke --output data/studio-smoke/new-run`. This requires the reviewed garment images referenced by the selection manifest, downloaded local weights and a fresh output directory.
 

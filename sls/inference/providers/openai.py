@@ -2,6 +2,7 @@
 
 import os
 
+from sls.provider_errors import ProviderError
 from ..config import api_key
 from .http import post
 
@@ -13,7 +14,7 @@ def predict(prompt, views):
     for position, pixels in views:
         content.append({"type": "text", "text": position})
         content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + pixels}})
-    response = post("https://api.openai.com/v1/chat/completions",
+    response = post("OpenAI", "https://api.openai.com/v1/chat/completions",
                     headers={"Authorization": f"Bearer {key}"},
                     json={"model": model, "messages": [{"role": "user", "content": content}],
                           "response_format": {"type": "json_object"}, "store": False})
@@ -21,4 +22,4 @@ def predict(prompt, views):
         result = response.json()
         return result["choices"][0]["message"]["content"], result.get("model", model)
     except (ValueError, KeyError, TypeError, IndexError):
-        raise ValueError("openai returned unusable garment metadata. Retry extraction.") from None
+        raise ProviderError("openai returned unusable garment metadata. Retry extraction.") from None

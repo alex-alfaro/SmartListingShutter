@@ -11,7 +11,7 @@ from benchmarks.studio_smoke import run
 
 class StudioSmokeTests(unittest.TestCase):
     def test_external_stage_is_rejected_before_output_creation(self):
-        for background, metadata in (("photoroom", "local"), ("local", "openai"), ("local", "anthropic")):
+        for background, metadata in (("claid", "local"), ("local", "openai"), ("local", "anthropic")):
             with self.subTest(background=background, metadata=metadata), TemporaryDirectory() as root:
                 output = Path(root) / "smoke"
                 with patch.dict(os.environ, SLS_BACKGROUND_PROVIDER=background, SLS_METADATA_PROVIDER=metadata):
