@@ -16,7 +16,7 @@ Background removal and metadata extraction are independent. Both default to loca
 
 ## Get started
 
-Clone the project and run the remaining commands from its root directory.
+Clone the project (authenticate with a GitHub account that has access if the repository is private) and run the remaining commands from its root directory.
 
 ```sh
 git clone https://github.com/alex-alfaro/SmartListingShutter.git
@@ -30,6 +30,8 @@ python3.12 -m venv .venv
 . .venv/bin/activate
 ```
 
+If Debian or Ubuntu reports that `ensurepip` is unavailable, install the OS package matching your interpreter (for example, `python3.12-venv`) and repeat the environment creation command.
+
 On Windows PowerShell:
 
 ```powershell
@@ -39,10 +41,11 @@ py -3.12 -m venv .venv
 
 ### Option 1 — Run without a GPU
 
-Supply `PHOTOROOM_API_KEY` and either `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in the server’s environment. Install the lightweight runtime:
+Supply `PHOTOROOM_API_KEY` and either `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in the server’s environment. Set the keys in the shell that launches SLS or inject them with your secret manager. SLS reads process environment variables directly; a standalone `.env` file is not loaded automatically. Install and check the lightweight runtime:
 
 ```sh
 python -m pip install -r requirements-external.txt
+python -m pip check
 ```
 
 Select both providers before starting the server. For Photoroom and OpenAI on Linux or macOS:
@@ -67,10 +70,16 @@ Snap, Retake and Retry can send a frozen frame to Photoroom. Explicit metadata e
 
 ### Option 2 — Run local models
 
-The local stack targets a Windows NVIDIA workstation and uses CUDA 12.4 PyTorch wheels. The evaluated workstation had an RTX A4500. From the activated environment, install the runtime and download the pinned model assets:
+The local stack targets 64-bit Windows with Python 3.12 and an NVIDIA driver compatible with CUDA 12.4. The evaluated workstation used an RTX A4500 with 20 GB of VRAM. From the activated environment, install the runtime and check that PyTorch and ONNX Runtime can see CUDA before downloading model weights:
 
 ```sh
 python -m pip install -r requirements.txt
+python -c "import torch, onnxruntime as ort; print(torch.cuda.is_available(), ort.get_available_providers())"
+```
+
+Look for `True` and `CUDAExecutionProvider`. If either is missing, check the active interpreter, installed GPU wheels and NVIDIA driver before continuing. Then run these commands from the repository root:
+
+```sh
 python -m benchmarks.benchmark_assets
 python -m benchmarks.metadata_assets
 python app.py
