@@ -13,11 +13,15 @@ from PIL import Image
 
 from benchmarks.metadata_dataset import selection_root
 from app import create_app
+from sls.inference.config import provider
 from sls.storage import ListingStorage
 from sls.workflow import POSITIONS
 
 
 async def run(args):
+    if provider("BACKGROUND") != "local" or provider("METADATA") != "local":
+        raise ValueError("The studio smoke test requires both providers to be local. "
+                         "For external providers, run python -m benchmarks.provider_smoke --live.")
     args.output.mkdir(parents=True, exist_ok=False)
     selection = json.loads(args.selection.read_text(encoding="utf-8"))
     garment = next(item for item in selection["garments"] if item["id"] == args.garment)

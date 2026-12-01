@@ -166,7 +166,7 @@ async function suggestMetadata() {
     if (metadataRetry.disabled) return;
     const request = {state: 'processing'};
     metadata = request;
-    metadataStatus.textContent = 'Waiting for GPU, loading local metadata model and extracting suggestions…';
+    metadataStatus.textContent = 'Extracting metadata from the reviewed cutouts…';
     refresh();
     try {
         const submitted = await server.start_metadata(captureData());

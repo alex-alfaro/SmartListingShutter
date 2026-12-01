@@ -79,7 +79,7 @@ The studio now extracts editable metadata after all three cutouts are ready. Rev
 
 For local GPU inference, install `requirements.txt` in the app environment and download assets with `benchmarks/metadata_assets.py`. This installs the dependencies for both BiRefNet and Qwen8B NF4 inference. GPU workers default to the app interpreter. An optional `SLS_INFERENCE_PYTHON` override can select another environment's absolute Python executable. GPU requests reuse a warm process for the current model. Switching between segmentation and metadata exits the previous process before loading the next model. Idle workers exit after 30 seconds. Pending requests show loading progress. Confirmed historical scalar sizes are exposed as arrays and older empty-color listings remain readable.
 
-Run the real-model callback smoke with `.\.venv\Scripts\python.exe -m benchmarks.studio_smoke --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
+With both inference providers set to `local` (the default), run the real-model callback smoke with `.\.venv\Scripts\python.exe -m benchmarks.studio_smoke --output data/studio-smoke/new-run`. It exercises live/replay callbacks, retake and metadata retry handoffs, corrected saves, idempotency, gallery values and storage restart using the reviewed Paw Patrol garment. It writes isolated stores and `evidence.json`. Browser camera operation remains a separate physical check.
 
 On Windows, create an isolated environment from the repository root:
 
