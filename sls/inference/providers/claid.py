@@ -14,7 +14,10 @@ def claid_mask(frame, position):
     key = api_key("CLAID_API_KEY")
     image = BytesIO()
     frame.save(image, format="PNG")
-    options = {"operations": {"background": {"remove": True}}, "output": {"format": "png"}}
+    options = {
+        "operations": {"background": {"remove": True, "color": "transparent"}},
+        "output": {"format": "png"},
+    }
     response = post(
         "https://api.claid.ai/v1/image/edit/upload",
         headers={"Authorization": f"Bearer {key}"},

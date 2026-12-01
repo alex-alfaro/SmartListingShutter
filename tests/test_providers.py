@@ -45,7 +45,7 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(send.call_args.args, ("https://api.claid.ai/v1/image/edit/upload",))
             self.assertEqual(send.call_args.kwargs["headers"], {"Authorization": "Bearer fixture"})
             options = json.loads(send.call_args.kwargs["files"]["data"][1])
-            self.assertIs(options["operations"]["background"]["remove"], True)
+            self.assertEqual(options["operations"]["background"], {"remove": True, "color": "transparent"})
             self.assertEqual(options["output"]["format"], "png")
             self.assertEqual(inference.provider("METADATA"), "local")
 
