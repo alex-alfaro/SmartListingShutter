@@ -6,13 +6,13 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from sls.inference_worker import InferenceWorker
+from sls.inference.local.worker import InferenceWorker
 
 
 class WorkerTests(unittest.TestCase):
     def test_cached_metadata_model_refreshes_size_options(self):
         from PIL import Image
-        from sls.local_inference import main
+        from sls.inference.local.runtime import main
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             Image.new('RGBA', (4, 4), 'red').save(directory / 'front.png')
@@ -25,7 +25,7 @@ class WorkerTests(unittest.TestCase):
             torch.cuda.max_memory_reserved.return_value = 2
             cache = {}
             with patch.dict('sys.modules', {'torch': torch}), \
-                 patch('sls.metadata_models.MetadataModel', return_value=model) as initialize:
+                 patch('sls.inference.local.metadata_models.MetadataModel', return_value=model) as initialize:
                 for sizes in (['92'], ['98/104']):
                     (directory / 'request.json').write_text(json.dumps(
                         dict(kind='metadata', positions=['front'], size_options=sizes)))

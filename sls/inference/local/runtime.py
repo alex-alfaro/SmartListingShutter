@@ -10,10 +10,10 @@ import time
 
 from filelock import FileLock
 from sls.diagnostics import logger
-from sls.inference_worker import InferenceWorker
+from sls.inference.local.worker import InferenceWorker
 
-ROOT = Path(__file__).resolve().parents[1]
-WORKER = InferenceWorker(["-m", "sls.local_inference"], ROOT)
+ROOT = Path(__file__).resolve().parents[3]
+WORKER = InferenceWorker(["-m", "sls.inference.local.runtime"], ROOT)
 
 
 def run_worker(kind, images, size_options=()):
@@ -44,7 +44,7 @@ def run_worker(kind, images, size_options=()):
                 logger.info("Worker started kind=%s gpu_wait=%.3fs", kind, started - waiting)
                 try:
                     result = subprocess.run(
-                        [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), "-m", "sls.local_inference", str(directory)],
+                        [os.environ.get("SLS_INFERENCE_PYTHON", sys.executable), "-m", "sls.inference.local.runtime", str(directory)],
                         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 except subprocess.TimeoutExpired as error:
@@ -90,7 +90,7 @@ def main(directory, cache=None):
 
     request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
     if request["kind"] == "segment":
-        from sls.inference import segment, _birefnet
+        from sls.inference.segmentation import segment, _birefnet
         from io import BytesIO
         warm = _birefnet._model is not None
         started = time.perf_counter()
@@ -112,7 +112,8 @@ def main(directory, cache=None):
         (directory / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
         return
     from sls.metadata import suggestions
-    from sls.metadata_models import MetadataModel, MODELS, PROMPT, prepare_image
+    from sls.inference.local.metadata_models import MetadataModel, MODELS
+    from sls.inference.vision import PROMPT, prepare_image
     from sls.workflow import CATEGORIES
     started = time.perf_counter()
     warm = "metadata" in cache

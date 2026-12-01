@@ -14,7 +14,8 @@ import time
 import unicodedata
 
 from benchmarks.benchmark import write_json
-from sls.metadata_models import MODELS, PROMPT, FLORENCE_PROMPT, MetadataModel, prepare_image
+from sls.inference.local.metadata_models import MODELS, FLORENCE_PROMPT, MetadataModel
+from sls.inference.vision import PROMPT, prepare_image
 from benchmarks.metadata_dataset import validate_annotations
 
 
@@ -160,9 +161,10 @@ def run_worker(args):
                   image_preparation="alpha bounds crop, white composite, aspect-preserving 1024px Lanczos",
                   decoding="greedy Qwen / Florence 3 beams, 256 tokens", seed=25,
                   code_sha256={path.name: sha256(path) for path in (
-                      Path(__file__).resolve().parents[1] / "sls" / "metadata_models.py",
+                      Path(__file__).resolve().parents[1] / "sls" / "inference" / "local" / "metadata_models.py",
                       Path(__file__).with_name("metadata_benchmark.py"),
-                      Path(__file__).resolve().parents[1] / "sls" / "metadata_florence.py",
+                      Path(__file__).resolve().parents[1] / "sls" / "inference" / "vision.py",
+                      Path(__file__).resolve().parents[1] / "sls" / "inference" / "local" / "metadata_florence.py",
                   )},
                   dependencies={name: importlib.metadata.version(name) for name in
                                 ("torch", "transformers", "accelerate", "bitsandbytes", "Pillow")},

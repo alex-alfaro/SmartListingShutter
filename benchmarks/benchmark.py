@@ -65,7 +65,8 @@ def synthetic_mask(image, position):
 def load_adapter(specification):
     module, name = specification.split(":", 1)
     # Historical run configurations use the original top-level adapter names.
-    module = {"benchmark": "benchmarks.benchmark", "benchmark_models": "sls.benchmark_models"}.get(module, module)
+    module = {"benchmark": "benchmarks.benchmark", "benchmark_models": "sls.inference.local.benchmark_models",
+              "sls.benchmark_models": "sls.inference.local.benchmark_models"}.get(module, module)
     adapter = getattr(importlib.import_module(module), name)
     if not callable(adapter):
         raise ValueError("Adapter must be callable.")

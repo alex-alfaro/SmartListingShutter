@@ -11,7 +11,7 @@ A local workstation app for turning children's clothing captures into worker-rev
 | Starting the app or tracing a capture | [app.py](app.py) launches the studio. [sls/studio.py](sls/studio.py) connects browser actions to processing and storage. |
 | Changing the station UI | [sls/web/](sls/web/) contains the HTML, CSS and JavaScript. [sls/camera.py](sls/camera.py) loads the station assets. |
 | Changing draft recovery or saved listings | [sls/drafts.py](sls/drafts.py) manages pending captures. [sls/storage.py](sls/storage.py) persists confirmed items. |
-| Changing model inference | [sls/local_inference.py](sls/local_inference.py) runs segmentation and metadata extraction in a worker process. |
+| Changing model inference | [sls/inference/](sls/inference/) exposes `segment_png` and `extract_metadata`. Shared mask checks live in `segmentation.py`, GPU models and workers in `local/`, and external API adapters in `providers/`. |
 | Preparing data or comparing models | [benchmarks/](benchmarks/) contains the command-line tools. [benchmarks/manifests/](benchmarks/manifests/) holds reviewed selections. Run the documented module commands from the repository root. |
 | Checking behavior and design decisions | [tests/](tests/) contains the Python and browser tests. [docs/](docs/) contains the specification and evaluation reports. |
 
@@ -181,7 +181,7 @@ Use the pinned `.venv-benchmark` environment and model assets installed under **
 ```python
 from pathlib import Path
 from PIL import Image
-from sls.inference import segment_png
+from sls.inference.segmentation import segment_png
 
 with Image.open("source.png") as source:
     png = segment_png(source, "label")

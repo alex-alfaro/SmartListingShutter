@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from sls.local_inference import run_worker
+from sls.inference.local.runtime import run_worker
 from sls.metadata import SIZE_OPTIONS, corrections, match_sizes, suggestions, validate_metadata
 
 
@@ -42,12 +42,12 @@ class MetadataTests(unittest.TestCase):
             self.assertEqual(request["positions"], ["front"])
             (directory / "cutout.png").write_bytes(b"png")
             return subprocess.CompletedProcess(command, 0)
-        with patch("sls.local_inference.subprocess.run", side_effect=[
+        with patch("sls.inference.local.runtime.subprocess.run", side_effect=[
             subprocess.CompletedProcess([], 1, stderr="CUDA unavailable"),
             subprocess.TimeoutExpired([], 600)]):
             with self.assertRaisesRegex(ValueError, "CUDA unavailable"):
                 run_worker("segment", {"front": image})
             with self.assertRaises(subprocess.TimeoutExpired):
                 run_worker("segment", {"front": image})
-        with patch("sls.local_inference.subprocess.run", side_effect=success):
+        with patch("sls.inference.local.runtime.subprocess.run", side_effect=success):
             self.assertEqual(run_worker("segment", {"front": image}), b"png")

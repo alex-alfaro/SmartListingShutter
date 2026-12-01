@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from PIL import Image
 
 from benchmarks.metadata_benchmark import edit_distance, run, run_lock, score, unique_garments
-from sls.metadata_models import ModelOutputError, parse_json, prepare_image
+from sls.inference.vision import ModelOutputError, parse_json, prepare_image
 
 
 class MetadataBenchmarkTests(unittest.TestCase):

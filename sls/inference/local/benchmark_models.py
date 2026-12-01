@@ -1,14 +1,12 @@
 """Local Windows mask adapters. Download assets separately before inference."""
 import hashlib
 import time
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from benchmarks.benchmark_assets import verify_snapshot
+from .checkpoints import ROOT, verify_snapshot
 
-ROOT = Path(__file__).resolve().parents[1] / "data" / "models"
 PROMPT = "clothing. shirt. trousers. shorts. dress. skirt. jacket. sweater. bodysuit. garment fabric."
 
 

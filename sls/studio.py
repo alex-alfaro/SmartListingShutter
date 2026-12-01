@@ -17,7 +17,7 @@ import gradio as gr
 from sls.camera import camera_preview, decode_snap
 from sls.storage import ListingStorage
 from sls.workflow import POSITIONS, validate_review
-from sls.providers import segment_png, extract_metadata, provider
+from sls.inference import segment_png, extract_metadata, provider
 from sls.metadata import SIZE_OPTIONS, validate_metadata
 from sls.drafts import DraftStore
 from uuid import UUID

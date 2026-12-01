@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from benchmarks.benchmark import write_json
-from sls.metadata_models import MODELS
+from sls.inference.local.metadata_models import MODELS
 
 
 def main():

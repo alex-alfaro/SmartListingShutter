@@ -44,7 +44,7 @@ def worker(args):
     monitor.start()
     started = time.perf_counter()
     try:
-        result = run(args.manifest, args.output, {args.candidate: f"sls.benchmark_models:{args.candidate}"},
+        result = run(args.manifest, args.output, {args.candidate: f"sls.inference.local.benchmark_models:{args.candidate}"},
                      split=args.split, limit=args.limit)
     finally:
         stopped.set()
@@ -92,8 +92,9 @@ def main():
     environment["source_sha256"] = {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (
             Path(__file__).with_name("benchmark.py"),
-            Path(__file__).resolve().parents[1] / "sls" / "benchmark_models.py",
+            Path(__file__).resolve().parents[1] / "sls" / "inference" / "local" / "benchmark_models.py",
             Path(__file__).with_name("benchmark_assets.py"),
+            Path(__file__).resolve().parents[1] / "sls" / "inference" / "local" / "checkpoints.py",
             Path(__file__).with_name("compare_models.py"),
         )
     }

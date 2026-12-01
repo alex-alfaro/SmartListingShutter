@@ -1,68 +1,18 @@
-"""Server-side selection of the capture studio's two inference backends."""
+"""OpenAI and Anthropic vision adapters for listing metadata."""
 
 import base64
 from io import BytesIO
 import json
 import os
 
-import httpx
-from PIL import Image
-
-from sls import inference, local_inference
 from sls.metadata import suggestions
-from sls.metadata_models import PROMPT, parse_json, prepare_cutout
 from sls.workflow import CATEGORIES
+from ..config import api_key
+from ..vision import PROMPT, parse_json, prepare_cutout
+from .http import post
 
 
-def provider(stage):
-    setting = f"SLS_{stage}_PROVIDER"
-    selected = os.getenv(setting, "local").strip().lower()
-    choices = {"BACKGROUND": ("local", "photoroom"), "METADATA": ("local", "openai", "anthropic")}
-    if selected not in choices[stage]:
-        raise ValueError(f"{setting} must be one of {', '.join(choices[stage])}.")
-    return selected
-
-
-def api_key(name):
-    key = os.getenv(name, "").strip()
-    if not key:
-        raise ValueError(f"Set {name} in the server environment and restart the studio.")
-    return key
-
-
-def post(url, **kwargs):
-    try:
-        response = httpx.post(url, timeout=90, **kwargs)
-    except httpx.RequestError:
-        raise ValueError("Could not reach the inference provider. Check the connection and retry.") from None
-    if not response.is_success:
-        raise ValueError(f"Inference provider returned HTTP {response.status_code}. Check credentials, quota and model settings.")
-    return response
-
-
-def photoroom_mask(frame, position):
-    key = api_key("PHOTOROOM_API_KEY")
-    image = BytesIO()
-    frame.save(image, format="PNG")
-    response = post("https://sdk.photoroom.com/v1/segment", headers={"x-api-key": key},
-                    files={"image_file": ("frame.png", image.getvalue(), "image/png")},
-                    data={"format": "png", "size": "full", "crop": "false"})
-    with Image.open(BytesIO(response.content), formats=["PNG"]) as cutout:
-        if cutout.size != frame.size or "A" not in cutout.getbands():
-            raise ValueError("Photoroom returned a cutout without an aligned alpha channel.")
-        return cutout.getchannel("A")
-
-
-def segment_png(frame, position):
-    if provider("BACKGROUND") == "local":
-        return local_inference.segment_png(frame, position)
-    return inference.segment_png(frame, position, backend=photoroom_mask)
-
-
-def extract_metadata(images, size_options):
-    selected = provider("METADATA")
-    if selected == "local":
-        return local_inference.extract_metadata(images, size_options)
+def extract_metadata(selected, images, size_options):
     key = api_key(f"{selected.upper()}_API_KEY")
     model = os.getenv("SLS_METADATA_MODEL") or ("gpt-4.1-mini" if selected == "openai" else "claude-sonnet-4-6")
     prompt = PROMPT.replace("CATEGORY_OPTIONS", json.dumps(CATEGORIES)).replace("SIZE_OPTIONS", json.dumps(size_options))

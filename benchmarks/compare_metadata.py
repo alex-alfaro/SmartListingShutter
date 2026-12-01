@@ -9,7 +9,7 @@ import time
 
 from benchmarks.benchmark import write_json
 from benchmarks.compare_models import percentile95
-from sls.metadata_models import MODELS
+from sls.inference.local.metadata_models import MODELS
 
 
 def measure(command, output, device):

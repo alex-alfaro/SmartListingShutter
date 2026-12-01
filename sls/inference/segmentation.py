@@ -20,7 +20,7 @@ class BiRefNetBackend:
     def prepare(self):
         with self._lock:
             if self._model is None:
-                from sls.benchmark_models import create_birefnet
+                from sls.inference.local.benchmark_models import create_birefnet
 
                 model = create_birefnet()
                 model.prepare()

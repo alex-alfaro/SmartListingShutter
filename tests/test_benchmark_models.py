@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from sls.benchmark_models import normalize, probability_mask
+from sls.inference.local.benchmark_models import normalize, probability_mask
 from benchmarks.compare_models import percentile95
 
 

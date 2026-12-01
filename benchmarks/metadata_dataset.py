@@ -249,8 +249,8 @@ def prepare(selection_path, output, previous_path=None, backend=None):
                         checkpoint_sha256=BIREFNET_SHA256,
                         pipeline_sources={path.name: digest(path) for path in (
                             Path(__file__).with_name("metadata_dataset.py"),
-                            Path(__file__).resolve().parents[1] / "sls" / "inference.py",
-                            Path(__file__).resolve().parents[1] / "sls" / "benchmark_models.py",
+                            Path(__file__).resolve().parents[1] / "sls" / "inference" / "segmentation.py",
+                            Path(__file__).resolve().parents[1] / "sls" / "inference" / "local" / "benchmark_models.py",
                         )},
                         pillow_version=pillow_version, garments=records)
         write_json(stage / "manifest.json", manifest)

@@ -13,7 +13,7 @@ import gradio as gr
 
 from sls.workflow import BRANDS, CATEGORIES, COLORS, POSITIONS, SIZES
 from sls.metadata import SIZE_OPTIONS
-from sls.providers import provider
+from sls.inference import provider
 
 
 def camera_preview(functions, *, replay=False):
