@@ -6,13 +6,42 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from inference_worker import InferenceWorker
+from sls.inference.local.worker import InferenceWorker
 
 
 class WorkerTests(unittest.TestCase):
+    def test_unknown_request_kind_is_rejected_before_loading_torch(self):
+        from sls.inference.local.runtime import main
+        (self.root / "request.json").write_text(json.dumps({"kind": "other"}))
+        with patch.dict("sys.modules", {"torch": None}), self.assertRaisesRegex(ValueError, "Unknown inference"):
+            main(self.root)
+
+    def test_segmentation_dispatch_writes_cutout_and_profile(self):
+        from PIL import Image
+        from sls.inference.local.runtime import main
+        from sls.inference.segmentation import BIREFNET_SHA256, BiRefNetBackend
+        frame = Image.new("RGB", (4, 4), "red")
+        frame.save(self.root / "front.png")
+        mask = Image.new("L", frame.size)
+        mask.putpixel((1, 1), 128)
+        model = Mock(return_value=mask, metadata={"sha256": BIREFNET_SHA256}, timings={"model_ms": 3})
+        (self.root / "request.json").write_text(json.dumps({"kind": "segment", "positions": ["front"]}))
+        backend = BiRefNetBackend()
+        with patch.dict("sys.modules", {"torch": Mock()}), \
+             patch("sls.inference.local.execution.birefnet", backend), \
+             patch("sls.inference.local.benchmark_models.create_birefnet", return_value=model):
+            for warm in (False, True):
+                main(self.root)
+                profile = json.loads((self.root / "profile.json").read_text())
+                self.assertEqual(profile["warm"], warm)
+                self.assertEqual(profile["model_ms"], 3)
+                with Image.open(self.root / "cutout.png") as cutout:
+                    self.assertEqual(cutout.getpixel((1, 1)), (255, 0, 0, 128))
+        model.prepare.assert_called_once()
+
     def test_cached_metadata_model_refreshes_size_options(self):
         from PIL import Image
-        from local_inference import main
+        from sls.inference.local.runtime import main
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             Image.new('RGBA', (4, 4), 'red').save(directory / 'front.png')
@@ -25,7 +54,7 @@ class WorkerTests(unittest.TestCase):
             torch.cuda.max_memory_reserved.return_value = 2
             cache = {}
             with patch.dict('sys.modules', {'torch': torch}), \
-                 patch('metadata_models.MetadataModel', return_value=model) as initialize:
+                 patch('sls.inference.local.metadata_models.MetadataModel', return_value=model) as initialize:
                 for sizes in (['92'], ['98/104']):
                     (directory / 'request.json').write_text(json.dumps(
                         dict(kind='metadata', positions=['front'], size_options=sizes)))
@@ -53,7 +82,7 @@ for line in sys.stdin:
     pending.write_text(json.dumps(result))
     pending.replace(directory / 'completed.json')
 ''', encoding='utf-8')
-        self.worker = InferenceWorker(self.script, idle_seconds=.15)
+        self.worker = InferenceWorker([str(self.script)], self.root, idle_seconds=.15)
         self.addCleanup(self.worker.close)
         self.number = 0
 

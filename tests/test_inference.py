@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from PIL import Image, ImageDraw
 
-from inference import BIREFNET_SHA256, BiRefNetBackend, apply_mask, segment, segment_png
+from sls.inference import BIREFNET_SHA256, BiRefNetBackend, apply_mask, segment, segment_png
 
 
 class CutoutTests(unittest.TestCase):
@@ -81,7 +81,7 @@ class CutoutTests(unittest.TestCase):
         frame, mask = self.fixture()
         for mode in ("L", "P", "RGBA"):
             source = frame.convert(mode)
-            with patch("inference._birefnet", return_value=mask) as backend:
+            with patch("sls.inference.segmentation.birefnet", return_value=mask) as backend:
                 result = segment(source, "back")
                 backend.assert_called_once()
                 self.assertEqual(result.convert("RGB").tobytes(), source.convert("RGB").tobytes())
@@ -93,7 +93,7 @@ class BiRefNetBackendTests(unittest.TestCase):
 
     def test_lazy_preparation_reuses_model_for_all_positions(self):
         model = self.model()
-        with patch("benchmark_models.create_birefnet", return_value=model) as factory:
+        with patch("sls.inference.local.benchmark_models.create_birefnet", return_value=model) as factory:
             backend = BiRefNetBackend()
             factory.assert_not_called()
             for position in ("front", "label", "back"):
@@ -108,7 +108,7 @@ class BiRefNetBackendTests(unittest.TestCase):
             bad.prepare.side_effect = failure
             bad.metadata["sha256"] = "unapproved"
             good = self.model()
-            with patch("benchmark_models.create_birefnet", side_effect=[bad, good]):
+            with patch("sls.inference.local.benchmark_models.create_birefnet", side_effect=[bad, good]):
                 backend = BiRefNetBackend()
                 with self.assertRaises((ValueError, RuntimeError)):
                     backend(Image.new("RGB", (2, 2)), "front")
@@ -132,7 +132,7 @@ class BiRefNetBackendTests(unittest.TestCase):
 
         model = self.model()
         model.side_effect = infer
-        with patch("benchmark_models.create_birefnet", return_value=model) as factory:
+        with patch("sls.inference.local.benchmark_models.create_birefnet", return_value=model) as factory:
             backend = BiRefNetBackend()
             with ThreadPoolExecutor(max_workers=3) as pool:
                 list(pool.map(lambda position: backend(Image.new("RGB", (2, 2)), position),

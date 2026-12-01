@@ -11,8 +11,8 @@ from uuid import uuid4
 from PIL import Image
 
 from app import create_app
-from storage import ListingStorage
-from workflow import POSITIONS
+from sls.storage import ListingStorage
+from sls.workflow import POSITIONS
 
 
 class PilotTests(unittest.TestCase):
@@ -38,7 +38,7 @@ class PilotTests(unittest.TestCase):
                 self.process(station, draft)
                 original = {key: draft[key] for key in ("category", "colors", "brand", "size", "patterns", "prints")}
                 suggestion = dict(fields=dict(original, colors=["blue"]), raw="model output", ocr_text="92 98", uncertainty=None)
-                with patch("app.extract_metadata", side_effect=[ValueError("load failed"), suggestion]) as backend:
+                with patch("sls.studio.extract_metadata", side_effect=[ValueError("load failed"), suggestion]) as backend:
                     with self.assertRaisesRegex(ValueError, "load failed"):
                         station.suggest_metadata(draft)
                     result = station.suggest_metadata(draft)
@@ -75,7 +75,7 @@ class PilotTests(unittest.TestCase):
             cutout.putpixel((1, 0), (*frame.getpixel((1, 0)), 127))
             cutout.save(output, format="PNG")
             return output.getvalue()
-        mock = patch("app.segment_png", side_effect=fake_segment)
+        mock = patch("sls.studio.segment_png", side_effect=fake_segment)
         self.backend = mock.start()
         self.addCleanup(mock.stop)
 
@@ -166,7 +166,7 @@ class PilotTests(unittest.TestCase):
                          folder="dataset1", name="one.mov", timestamps=dict.fromkeys(POSITIONS, 1))
             version = station.open_item(draft)["version"]
             self.process(station, draft)
-            with patch("ground_truth.export_recording", side_effect=OSError("disk full")):
+            with patch("sls.ground_truth.export_recording", side_effect=OSError("disk full")):
                 self.assertTrue(station.confirm_item(draft)["ground_truth_pending"])
             self.assertEqual(ListingStorage(root).pending_exports(), [("pilot", "dataset1", "one.mov")])
             station.confirm_item(draft)

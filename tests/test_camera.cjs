@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const code = ['snap.js', 'camera.js'].map(file =>
-    fs.readFileSync(require('node:path').join(__dirname, '..', file), 'utf8')).join('\n');
+    fs.readFileSync(require('node:path').join(__dirname, '..', 'sls', 'web', file), 'utf8')).join('\n');
 
 
 function setup(getUserMedia, play = async () => {}, enumerateDevices) {

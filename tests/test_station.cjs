@@ -49,7 +49,7 @@ function setup(replay = false) {
         video: {readyState: 4, currentSrc: 'clip', src: 'clip', load() {}, play: async () => {}, addEventListener() {}},
     };
     vm.createContext(context);
-    vm.runInContext(fs.readFileSync('station.js', 'utf8') + (replay ? '\n' + fs.readFileSync('replay.js', 'utf8') : '') + `
+    vm.runInContext(fs.readFileSync('sls/web/station.js', 'utf8') + (replay ? '\n' + fs.readFileSync('sls/web/replay.js', 'utf8') : '') + `
         ready = true;
         category.value = 'dress';
         edited.add('category');

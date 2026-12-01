@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from inference import predict, sample
-from storage import ListingStorage
-from workflow import confirm, edit, snap
-from workflow import POSITIONS
+from sls.inference import predict, sample
+from sls.storage import ListingStorage
+from sls.workflow import confirm, edit, snap
+from sls.workflow import POSITIONS
 
 
 class StorageTests(unittest.TestCase):

@@ -7,7 +7,7 @@ import zipfile
 
 from PIL import Image, ImageDraw
 
-from metadata_dataset import (
+from benchmarks.metadata_dataset import (
     assign_splits, coverage, digest, extract_public, prepare, validate_annotations,
 )
 
@@ -126,7 +126,7 @@ class MetadataDatasetTests(unittest.TestCase):
             extract_public(self.write_selection(), archive)
 
     def test_existing_mask_uses_approved_checkpoint(self):
-        from inference import BIREFNET_SHA256
+        from sls.inference import BIREFNET_SHA256
         self.backend(Image.new("RGB", (20, 20)), "front").save(self.root / "mask.png")
         self.record["views"]["front"].update(mask="mask.png", mask_sha256=digest(self.root / "mask.png"),
                                              checkpoint_sha256=BIREFNET_SHA256)

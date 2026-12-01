@@ -1,6 +1,6 @@
 import unittest
 
-from workflow import validate_review
+from sls.workflow import validate_review
 
 
 class ReviewTests(unittest.TestCase):

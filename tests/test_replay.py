@@ -4,7 +4,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from replay import replay_routes
+from sls.replay import replay_routes
 
 
 class ReplayTests(unittest.TestCase):

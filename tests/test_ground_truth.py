@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from ground_truth import export_recording
-from workflow import POSITIONS
+from sls.ground_truth import export_recording
+from sls.workflow import POSITIONS
 
 
 class GroundTruthTests(unittest.TestCase):

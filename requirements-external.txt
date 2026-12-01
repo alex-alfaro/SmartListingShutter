@@ -1,0 +1,5 @@
+# Shared capture studio runtime for external-only and local installations.
+gradio==6.10.0
+Pillow>=11
+filelock>=3.13
+httpx>=0.27,<1

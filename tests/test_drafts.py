@@ -13,9 +13,9 @@ from uuid import uuid4
 from PIL import Image
 
 from app import create_app
-from drafts import DraftStore
-from diagnostics import request_id
-from storage import ListingStorage
+from sls.drafts import DraftStore
+from sls.diagnostics import request_id
+from sls.storage import ListingStorage
 
 
 class DraftTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class DraftTests(unittest.TestCase):
             output = BytesIO()
             cutout.save(output, format='PNG')
             captures = {}
-            with patch('app.segment_png', return_value=output.getvalue()) as segment:
+            with patch('sls.studio.segment_png', return_value=output.getvalue()) as segment:
                 for position in ('front', 'label', 'back'):
                     request = dict(data, position=position, capture=uuid4().hex, previous=None, photo=photo)
                     job = station.start_capture(request)
@@ -75,7 +75,7 @@ class DraftTests(unittest.TestCase):
                     station.start_metadata(dict(data, captures=captures))
                 captures['front'] = replacement['capture']
             suggestion = dict(fields=dict(category='top', colors=['red'], brand='unknown', size=['unknown'], patterns=[], prints=[]))
-            with patch('app.extract_metadata', side_effect=[ValueError('GPU failed'), suggestion]) as extract:
+            with patch('sls.studio.extract_metadata', side_effect=[ValueError('GPU failed'), suggestion]) as extract:
                 request = dict(data, captures=captures)
                 job = station.start_metadata(request)
                 self.assertEqual(self.wait(station, data, job)['state'], 'failed')

@@ -3,8 +3,8 @@ from unittest.mock import Mock
 
 from PIL import Image
 
-from inference import Prediction, predict, sample
-from workflow import edit, snap
+from sls.inference import Prediction, predict, sample
+from sls.workflow import edit, snap
 
 
 class SampleReviewTests(unittest.TestCase):

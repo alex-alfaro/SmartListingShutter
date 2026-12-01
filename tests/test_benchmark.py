@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from benchmark import index_manifest, run, synthetic_mask
-from workflow import POSITIONS
+from benchmarks.benchmark import index_manifest, run, synthetic_mask
+from sls.workflow import POSITIONS
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual({}, image.info)
             return synthetic_mask(image, position)
 
-        with patch("benchmark.load_adapter", return_value=adapter):
+        with patch("benchmarks.benchmark.load_adapter", return_value=adapter):
             summary = run(self.manifest, self.output, {"one": "test:one", "two": "test:two"})
         self.assertEqual(30, summary["succeeded"])
         self.assertEqual(30, len(calls))
@@ -68,7 +68,7 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual("L", mask.mode)
                 self.assertEqual((12, 8), mask.size)
         with self.assertRaises(FileExistsError):
-            run(self.manifest, self.output, {"one": "benchmark:synthetic_mask"})
+            run(self.manifest, self.output, {"one": "benchmarks.benchmark:synthetic_mask"})
 
     def test_explicit_failures_continue(self):
         (self.dataset / "0-front.png").unlink()
@@ -83,7 +83,7 @@ class BenchmarkTests(unittest.TestCase):
     def test_invalid_masks_are_failures(self):
         for mask in (None, Image.new("RGB", (12, 8)), Image.new("L", (3, 3)), Image.new("L", (12, 8))):
             with self.subTest(mask=mask), tempfile.TemporaryDirectory(dir=self.root) as folder:
-                with patch("benchmark.load_adapter", return_value=lambda image, position: mask):
+                with patch("benchmarks.benchmark.load_adapter", return_value=lambda image, position: mask):
                     summary = run(self.manifest, Path(folder) / "run", {"bad": "test:bad"})
                 self.assertEqual(15, summary["failed"])
 
@@ -93,11 +93,11 @@ class BenchmarkTests(unittest.TestCase):
                 run(self.manifest, self.output, candidates)
             self.assertFalse(self.output.exists())
         with self.assertRaises(ValueError):
-            run(self.manifest, self.dataset / "run", {"one": "benchmark:synthetic_mask"})
+            run(self.manifest, self.dataset / "run", {"one": "benchmarks.benchmark:synthetic_mask"})
         self.records["clip 0.mov"]["images"]["front"] = "../outside.png"
         self.save_manifest()
         with self.assertRaises(ValueError):
-            run(self.manifest, self.output, {"one": "benchmark:synthetic_mask"})
+            run(self.manifest, self.output, {"one": "benchmarks.benchmark:synthetic_mask"})
         self.assertFalse(self.output.exists())
 
     def test_interrupted_run_retains_progress(self):
@@ -110,7 +110,7 @@ class BenchmarkTests(unittest.TestCase):
                 raise KeyboardInterrupt()
             return synthetic_mask(image, position)
 
-        with patch("benchmark.load_adapter", return_value=interrupted):
+        with patch("benchmarks.benchmark.load_adapter", return_value=interrupted):
             with self.assertRaises(KeyboardInterrupt):
                 run(self.manifest, self.output, {"interrupted": "test:predict"})
         self.assertEqual("running", json.loads((self.output / "run.json").read_text())["status"])
@@ -124,7 +124,7 @@ class BenchmarkTests(unittest.TestCase):
             def __call__(self, image, position):
                 raise AssertionError("Failed preparation must prevent inference")
 
-        with patch("benchmark.load_adapter", return_value=Unavailable()):
+        with patch("benchmarks.benchmark.load_adapter", return_value=Unavailable()):
             summary = run(self.manifest, self.output, {"gpu": "test:gpu"}, split="tuning", limit=3)
         self.assertEqual(3, summary["failed"])
         self.assertIn("No CUDA provider", summary["models"]["gpu"]["error"])

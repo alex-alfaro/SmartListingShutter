@@ -5,8 +5,8 @@ import unittest
 
 from PIL import Image
 
-from import_offline_dataset import import_dataset
-from metadata_dataset import capture_position, digest
+from benchmarks.import_offline_dataset import import_dataset
+from benchmarks.metadata_dataset import capture_position, digest
 
 
 class OfflineDatasetTests(unittest.TestCase):
