@@ -17,6 +17,14 @@ class BiRefNetBackend:
         self._model = None
         self._lock = Lock()
 
+    @property
+    def loaded(self):
+        return self._model is not None
+
+    @property
+    def timings(self):
+        return dict(self._model.timings) if self.loaded else {}
+
     def prepare(self):
         with self._lock:
             if self._model is None:
@@ -34,7 +42,7 @@ class BiRefNetBackend:
             return self._model(frame, position)
 
 
-_birefnet = BiRefNetBackend()
+birefnet = BiRefNetBackend()
 
 
 def apply_mask(frame, mask):
@@ -64,7 +72,7 @@ def segment(frame, position, backend=None):
         raise ValueError("Use an image of at most 4 megapixels.")
     frozen = frame.convert("RGB")
     frozen.info.clear()
-    adapter = _birefnet if backend is None else backend
+    adapter = birefnet if backend is None else backend
     try:
         # Adapters receive a disposable copy so mutation cannot change saved pixels.
         mask = adapter(frozen.copy(), position)

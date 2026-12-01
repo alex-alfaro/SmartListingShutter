@@ -69,6 +69,11 @@ def create_app(storage=None, *, replay=False):
     def poll_job(data):
         return drafts.poll(data["draft"], *owner(data), data["job"])
 
+    def suggest_for_photos(photos):
+        saved_sizes = (value for field, value in storage.choices() if field == "size")
+        sizes = list(dict.fromkeys((*SIZE_OPTIONS, *saved_sizes)))
+        return extract_metadata(photos, sizes)
+
     @diagnose("start_metadata")
     def start_metadata(data):
         captures = data["captures"]
@@ -77,8 +82,7 @@ def create_app(storage=None, *, replay=False):
             _, images = drafts.images(directory, manifest, captures)
             return images
         def execute(directory, images):
-            sizes = list(dict.fromkeys([*SIZE_OPTIONS, *(value for field, value in storage.choices() if field == "size")]))
-            return dict(suggestion=extract_metadata(images, sizes), captures=captures)
+            return dict(suggestion=suggest_for_photos(images), captures=captures)
         return drafts.submit(data["draft"], *owner(data), "metadata", key, prepare, execute)
 
 
@@ -145,8 +149,7 @@ def create_app(storage=None, *, replay=False):
     @diagnose("suggest_metadata")
     def suggest_metadata(data):
         _, photos = approved_photos(data)
-        sizes = list(dict.fromkeys([*SIZE_OPTIONS, *(value for field, value in storage.choices() if field == "size")]))
-        suggestion = extract_metadata(photos, sizes)
+        suggestion = suggest_for_photos(photos)
         return dict(suggestion=suggestion, receipt=metadata_receipt(data, suggestion))
 
     def confirm_item(data):

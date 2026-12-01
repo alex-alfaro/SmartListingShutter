@@ -10,6 +10,35 @@ from sls.inference.local.worker import InferenceWorker
 
 
 class WorkerTests(unittest.TestCase):
+    def test_unknown_request_kind_is_rejected_before_loading_torch(self):
+        from sls.inference.local.runtime import main
+        (self.root / "request.json").write_text(json.dumps({"kind": "other"}))
+        with patch.dict("sys.modules", {"torch": None}), self.assertRaisesRegex(ValueError, "Unknown inference"):
+            main(self.root)
+
+    def test_segmentation_dispatch_writes_cutout_and_profile(self):
+        from PIL import Image
+        from sls.inference.local.runtime import main
+        from sls.inference.segmentation import BIREFNET_SHA256, BiRefNetBackend
+        frame = Image.new("RGB", (4, 4), "red")
+        frame.save(self.root / "front.png")
+        mask = Image.new("L", frame.size)
+        mask.putpixel((1, 1), 128)
+        model = Mock(return_value=mask, metadata={"sha256": BIREFNET_SHA256}, timings={"model_ms": 3})
+        (self.root / "request.json").write_text(json.dumps({"kind": "segment", "positions": ["front"]}))
+        backend = BiRefNetBackend()
+        with patch.dict("sys.modules", {"torch": Mock()}), \
+             patch("sls.inference.local.execution.birefnet", backend), \
+             patch("sls.inference.local.benchmark_models.create_birefnet", return_value=model):
+            for warm in (False, True):
+                main(self.root)
+                profile = json.loads((self.root / "profile.json").read_text())
+                self.assertEqual(profile["warm"], warm)
+                self.assertEqual(profile["model_ms"], 3)
+                with Image.open(self.root / "cutout.png") as cutout:
+                    self.assertEqual(cutout.getpixel((1, 1)), (255, 0, 0, 128))
+        model.prepare.assert_called_once()
+
     def test_cached_metadata_model_refreshes_size_options(self):
         from PIL import Image
         from sls.inference.local.runtime import main

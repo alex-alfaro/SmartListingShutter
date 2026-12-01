@@ -81,7 +81,7 @@ class CutoutTests(unittest.TestCase):
         frame, mask = self.fixture()
         for mode in ("L", "P", "RGBA"):
             source = frame.convert(mode)
-            with patch("sls.inference.segmentation._birefnet", return_value=mask) as backend:
+            with patch("sls.inference.segmentation.birefnet", return_value=mask) as backend:
                 result = segment(source, "back")
                 backend.assert_called_once()
                 self.assertEqual(result.convert("RGB").tobytes(), source.convert("RGB").tobytes())

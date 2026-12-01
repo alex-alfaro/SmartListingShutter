@@ -78,73 +78,26 @@ def extract_metadata(images, size_options):
     return run_worker("metadata", images, size_options)
 
 
-def main(directory, cache=None):
-    entered = time.perf_counter()
-    import hashlib
-    import torch
-    from PIL import Image
-    cache = {} if cache is None else cache
-    torch.cuda.reset_peak_memory_stats()
-    imported = time.perf_counter()
-    profile = dict(import_seconds=imported-entered)
-
+def main(directory, cache=None, *, expected_kind=None):
     request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
-    if request["kind"] == "segment":
-        from sls.inference.segmentation import segment, _birefnet
-        from io import BytesIO
-        warm = _birefnet._model is not None
-        started = time.perf_counter()
-        _birefnet.prepare()
-        loaded = time.perf_counter()
-        position = request["positions"][0]
-        with Image.open(directory / f"{position}.png") as frame:
-            cutout = segment(frame.copy(), position)
-        inferred = time.perf_counter()
-        output = BytesIO()
-        cutout.save(output, format="PNG")
-        png = output.getvalue()
-        encoded = time.perf_counter()
-        (directory / "cutout.png").write_bytes(png)
-        profile.update(_birefnet._model.timings)
-        profile.update(kind="segment", warm=warm, load_seconds=loaded-started,
-                       inference_seconds=inferred-loaded, encode_seconds=encoded-inferred,
-                       total_seconds=time.perf_counter()-entered)
-        (directory / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
-        return
-    from sls.metadata import suggestions
-    from sls.inference.local.metadata_models import MetadataModel, MODELS
-    from sls.inference.vision import PROMPT, prepare_image
-    from sls.workflow import CATEGORIES
-    started = time.perf_counter()
-    warm = "metadata" in cache
-    if not warm:
-        cache["metadata"] = MetadataModel("qwen8b", ROOT / "data" / "metadata-models", request["size_options"])
-    model = cache["metadata"]
-    model.size_options = request["size_options"]
-    model.prompt = PROMPT.replace("CATEGORY_OPTIONS", json.dumps(CATEGORIES)).replace("SIZE_OPTIONS", json.dumps(model.size_options))
-    loaded = time.perf_counter()
-    views = [(position, prepare_image(directory / f"{position}.png")) for position in request["positions"]]
-    prepared_images = time.perf_counter()
-    prediction, raw = model.predict(views)
-    fields, missing = suggestions(prediction, request["size_options"])
-    result = dict(fields=fields, prediction=prediction, raw=raw,
-                  ocr_text=prediction.get("ocr_text", ""), missing=missing,
-                  uncertainty=None, source_positions=request["positions"],
-                  field_sources=dict(category=["front", "back"], colors=["front", "back"],
-                                     patterns=["front", "back"], prints=["front", "back"],
-                                     brand=["label"], size=["label"]),
-                  configuration=dict(model=MODELS["qwen8b"][0], revision=MODELS["qwen8b"][1],
-                      adapter_sha256=hashlib.sha256(Path(__file__).with_name("metadata_models.py").read_bytes()).hexdigest(),
-                      prompt=model.prompt, size_options=request["size_options"], quantization="nf4-double-bfloat16",
-                      max_new_tokens=384, do_sample=False),
-                  timing=dict(load_seconds=loaded-started, inference_seconds=time.perf_counter()-loaded))
-    (directory / "result.json").write_text(json.dumps(result), encoding="utf-8")
-    profile.update(model.timings)
-    profile.update(kind="metadata", warm=warm, **result["timing"],
-                   image_prepare_seconds=prepared_images-loaded,
-                   peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),
-                   peak_torch_reserved_bytes=torch.cuda.max_memory_reserved(),
-                   total_seconds=time.perf_counter()-entered)
+    kind = request["kind"]
+    if expected_kind is not None and kind != expected_kind:
+        raise ValueError("Worker model kind mismatch.")
+    if kind not in ("segment", "metadata"):
+        raise ValueError(f"Unknown inference request kind: {kind}")
+
+    entered = time.perf_counter()
+    import torch
+    from sls.inference.local.execution import run_metadata, run_segmentation
+
+    torch.cuda.reset_peak_memory_stats()
+    import_seconds = time.perf_counter() - entered
+    if kind == "segment":
+        profile = run_segmentation(directory, request)
+    else:
+        profile = run_metadata(directory, request, {} if cache is None else cache,
+                               ROOT / "data" / "metadata-models")
+    profile.update(import_seconds=import_seconds, total_seconds=time.perf_counter() - entered)
     (directory / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
 
 
@@ -158,10 +111,7 @@ if __name__ == "__main__":
             for line in sys.stdin:
                 directory = Path(line.strip())
                 try:
-                    request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
-                    if request["kind"] != sys.argv[2]:
-                        raise ValueError("Worker model kind mismatch.")
-                    main(directory, cache)
+                    main(directory, cache, expected_kind=sys.argv[2])
                     result = dict(gpu_wait_seconds=wait_seconds)
                     wait_seconds = 0
                 except Exception:
