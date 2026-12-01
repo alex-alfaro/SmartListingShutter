@@ -16,7 +16,7 @@ Background removal and metadata extraction are independent. Both default to loca
 
 ## Get started
 
-Clone the project (authenticate with a GitHub account that has access if the repository is private) and run the remaining commands from its root directory.
+Clone the project and run the remaining commands from its root directory.
 
 ```sh
 git clone https://github.com/alex-alfaro/SmartListingShutter.git
@@ -146,3 +146,15 @@ For the **local GPU callback smoke test**, set both providers to local and run `
 | Understand product behavior and model selection | [Product specification](docs/SLS_SPEC.md), [segmentation comparison](docs/BENCHMARK_REPORT.md), [metadata comparison](docs/METADATA_BENCHMARK_REPORT.md) and [studio integration results](docs/METADATA_INTEGRATION_REPORT.md) |
 
 Benchmark commands run as Python modules from the project root. For example, `python -m benchmarks.benchmark --help` describes the manifest-based mask runner, and `python -m benchmarks.metadata_dataset --help` describes dataset preparation. Use a separate environment with `requirements-benchmark.txt` for GPU model comparisons.
+
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) to report a bug, propose a change or submit a pull request.
+
+## License and external assets
+
+SmartListingShutter code and documentation are available under the [MIT License](LICENSE).
+
+The local setup downloads model weights separately. Check the upstream model card and license for each checkpoint you plan to use or redistribute. The [segmentation downloader](benchmarks/benchmark_assets.py) identifies the ONNX release source and uses [pinned model repositories](sls/inference/local/checkpoints.py). The [metadata downloader](benchmarks/metadata_assets.py) resolves its repositories from [pinned metadata models](sls/inference/local/metadata_models.py).
+
+Benchmark manifests reference owner-provided garment images and recordings. Supply media you have permission to use when running image-based benchmarks. External inference services are subject to the provider’s terms.
