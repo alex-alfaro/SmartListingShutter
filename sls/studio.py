@@ -24,7 +24,7 @@ from uuid import UUID
 from PIL import Image
 
 
-def create_app(storage=None, *, replay=False):
+def create_app(storage=None, *, replay=False, segment_image=None, infer_metadata=None):
     storage = storage or ListingStorage()
     processing_key = secrets.token_bytes(32)
     drafts = DraftStore(storage.root)
@@ -58,7 +58,7 @@ def create_app(storage=None, *, replay=False):
             return reference
         def execute(directory, reference):
             with Image.open(directory / f"{reference}-raw.png") as frame:
-                png = segment_png(frame.copy(), position)
+                png = (segment_image or segment_png)(frame.copy(), position)
             (directory / f"{reference}-cutout.png").write_bytes(png)
             preview = previews / f"{data['draft']}-{reference}.png"
             preview.write_bytes(png)
@@ -72,7 +72,7 @@ def create_app(storage=None, *, replay=False):
     def suggest_for_photos(photos):
         saved_sizes = (value for field, value in storage.choices() if field == "size")
         sizes = list(dict.fromkeys((*SIZE_OPTIONS, *saved_sizes)))
-        return extract_metadata(photos, sizes)
+        return (infer_metadata or extract_metadata)(photos, sizes)
 
     @diagnose("start_metadata")
     def start_metadata(data):
@@ -97,7 +97,7 @@ def create_app(storage=None, *, replay=False):
         if position not in POSITIONS:
             raise ValueError("Unknown capture position.")
         frame = decode_snap(data["photo"])
-        png = segment_png(frame, position)
+        png = (segment_image or segment_png)(frame, position)
         cutout = "data:image/png;base64," + base64.b64encode(png).decode()
         return dict(cutout=cutout, receipt=receipt(data, position, data["photo"], cutout))
 

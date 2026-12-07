@@ -158,3 +158,16 @@ SmartListingShutter code and documentation are available under the [MIT License]
 The local setup downloads model weights separately. Check the upstream model card and license for each checkpoint you plan to use or redistribute. The [segmentation downloader](benchmarks/benchmark_assets.py) identifies the ONNX release source and uses [pinned model repositories](sls/inference/local/checkpoints.py). The [metadata downloader](benchmarks/metadata_assets.py) resolves its repositories from [pinned metadata models](sls/inference/local/metadata_models.py).
 
 Benchmark manifests reference owner-provided garment images and recordings. Supply media you have permission to use when running image-based benchmarks. External inference services are subject to the provider’s terms.
+
+## Deploy a private Hugging Face Space
+
+From a checkout of the commit you want to publish, use a Python environment with `huggingface-hub==0.36.0` installed. Sign in with a token that can create and update Spaces in your personal account.
+
+```sh
+hf auth login
+python deploy/zerogpu/publish.py
+```
+
+The publisher creates or updates the private Space named `SmartListingShutter` in your personal namespace and requests ZeroGPU hardware. It uploads the committed studio package, license and Space runtime files. The first startup downloads the verified BiRefNet checkpoint and pinned Qwen3-VL-8B weights. The Space runs segmentation on CPU and requests a GPU for metadata generation in bfloat16. The GPU call uses the visitor’s ZeroGPU quota.
+
+After the Space reaches Running, open it while signed in, allow camera access, capture all three views, generate metadata and confirm a listing. The default filesystem is ephemeral and listings can disappear after a restart or rebuild. See [ZeroGPU hosting requirements and quotas](https://huggingface.co/docs/hub/spaces-zerogpu).

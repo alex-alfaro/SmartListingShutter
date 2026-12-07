@@ -37,21 +37,22 @@ class OnnxMask:
         self.session = None
         self.metadata = {}
 
-    def prepare(self):
-        import torch  # Load matching CUDA/cuDNN DLLs before ONNX Runtime on Windows.
+    def prepare(self, *, cpu=False, checkpoint=None):
+        if not cpu:
+            import torch  # Load matching CUDA/cuDNN DLLs before ONNX Runtime on Windows.
         import onnxruntime as ort
 
-        path = ROOT / f"{self.name}.onnx"
+        path = checkpoint or ROOT / f"{self.name}.onnx"
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "md5").hexdigest()
         if digest != self.checksum:
             raise ValueError(f"Unexpected checkpoint checksum for {self.name}.")
         options = ort.SessionOptions()
         options.intra_op_num_threads = 4
-        self.session = ort.InferenceSession(str(path), sess_options=options, providers=[
+        self.session = ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"] if cpu else [
             ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC"}), "CPUExecutionProvider",
         ])
-        if "CUDAExecutionProvider" not in self.session.get_providers():
+        if not cpu and "CUDAExecutionProvider" not in self.session.get_providers():
             raise RuntimeError("CUDA provider unavailable; GPU comparison requires GPU execution.")
         with path.open("rb") as stream:
             sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
